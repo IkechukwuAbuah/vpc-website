@@ -174,3 +174,18 @@ for (const path of ['/watchtower.html', '/track.html?q=CMAU4829139']) {
     await expect(page.locator('.fs')).toHaveCount(0);
   });
 }
+
+for (const name of ['services-road', 'services-terminal', 'proof-of-delivery']) {
+  test(`${name}: the clip follows the layout when the screen size changes`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'one resize covers it');
+    await page.goto(`/${name}.html`);
+    await page.waitForLoadState('load');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shown = page.locator('video:visible').first();
+    await expect(shown).toHaveAttribute('src', /media\//);
+    await expect.poll(() => shown.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0);
+    // Only the shown cut downloads: the laptop cut stays loaded but nothing else.
+    const loaded = await page.locator('video[src]').count();
+    expect(loaded).toBeLessThanOrEqual(2);
+  });
+}

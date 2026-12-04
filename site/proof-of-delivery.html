@@ -1047,18 +1047,18 @@ a{color:inherit}
     clear(); resetting=true; seek0(); vids.forEach(function(v){v.classList.remove('fd3');}); phase('arrived',true);
     timer=setTimeout(playAll,first?HOLD_FIRST:HOLD_READY); first=false;
   }
-  master.addEventListener('timeupdate',function(){
+  vids.forEach(function(v){v.addEventListener('timeupdate',function(){if(v!==master) return;
     if(!running||resetting) return; var t=master.currentTime;
     phase(t<SAY_DEL?'arrived':t<SAY_OUT?'delivered':'offloaded'); words.forEach(function(w){var bl=w.parentNode; if(bl&&bl.classList) bl.classList.toggle('mv3',t>=LIFT&&t<SET);});
-  });
-  master.addEventListener('ended',function(){
+  });});
+  vids.forEach(function(v){v.addEventListener('ended',function(){if(v!==master) return;
     if(!running||resetting) return; phase('offloaded');
     clear(); timer=setTimeout(function(){
       /* back to the start: the scene dissolves to its first frame (the poster sits behind the video), and the words fade with it */
       resetting=true; vids.forEach(function(v){v.classList.add('fd3');}); phase('arrived',true);
       timer=setTimeout(startReady,reduce?0:DISSOLVE);
     },HOLD_LOADED);
-  });
+  });});
   function loop(){running=true; src(); startReady();}
   function still(){
     running=false; clear(); resetting=false;
@@ -1069,6 +1069,10 @@ a{color:inherit}
     var sc=v.closest('.scene'); if(sc) setTimeout(function(){sc.style.backgroundImage='url("'+v.dataset.poster+'")';},900);});   /* the first frame, behind the video: the loop's dissolve lands on it */
   document.getElementById('replay').addEventListener('click',function(){first=false; loop();});
   document.getElementById('still').addEventListener('click',still);
+  /* the layout can swap cuts (rotate, resize): give the shown cut its still, load its clip, and follow it */
+  addEventListener('resize',function(){var m=vids.filter(function(v){return v.offsetParent!==null;})[0]; if(!m||m===master) return;
+    master.pause(); master=m; vids.forEach(function(v){if(v.offsetParent!==null&&!v.getAttribute('poster')) v.poster=v.dataset.poster;});
+    if(running){src(); startReady();}});
   var quiet=reduce||(window.vphClips&&window.vphClips.quiet());
   if(quiet) still(); else if(document.readyState==='complete') loop(); else addEventListener('load',loop,{once:true});
 })();
