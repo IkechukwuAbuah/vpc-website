@@ -26,6 +26,7 @@ for (const name of only) {
     });
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Network.enable');
+    await cdp.send('Page.enable');
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     // Bytes on the wire per request: loadingFinished gives the exact compressed size; a clip that is
     // cut off mid-download only has its dataReceived chunks.
@@ -39,8 +40,10 @@ for (const name of only) {
     cdp.on('Network.loadingFinished', (e) => { const r = req[e.requestId]; if (r) r.bytes = e.encodedDataLength; });
     // First view = everything the page needs to show itself (bytes at the load event). Clips start after
     // load by design, so they count in the total, not here.
+    // Snapshot inside the load event itself, before clips.js starts any clip.
+    let first = 0;
+    cdp.once('Page.loadEventFired', () => { first = at(); });
     await page.goto(`${base}/${name}.html`, { waitUntil: 'load' });
-    const first = at();
     await page.waitForTimeout(2500);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += opts.viewport.height * 0.8) {

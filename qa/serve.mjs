@@ -6,8 +6,9 @@ import { createReadStream, statSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../site/', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../site/', import.meta.url));
 const port = +(process.argv[2] || 5174);
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.mp4': 'video/mp4',
@@ -15,7 +16,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 const text = new Set(['.html', '.css', '.js', '.svg', '.json', '.xml', '.txt']);
 
 createServer((req, res) => {
-  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  let path;
+  try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
   if (path.endsWith('/')) path += 'index.html';
   let file = join(root, path);
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
@@ -30,7 +32,8 @@ createServer((req, res) => {
   }
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
   if (m) {
-    const start = m[1] ? +m[1] : size - +m[2], end = m[1] && m[2] ? +m[2] : size - 1;
+    const start = m[1] ? +m[1] : size - Math.min(+m[2] || 0, size), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
     res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
     createReadStream(file, { start, end }).pipe(res);
     return;

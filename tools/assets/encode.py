@@ -107,8 +107,8 @@ def main() -> None:
     target = {**defaults["ssimTarget"], **scene.get("ssimTarget", {})}
     st_t, clip_t = target["still"], target["clip"]
     report_file = out_dir / f"{scene['id']}-v{scene['version']}.report.json"
-    old = json.loads(report_file.read_text()) if args.stills_only and report_file.exists() else {}
-    report = {"scene": scene["id"], "version": scene["version"], "cuts": {}}
+    old = json.loads(report_file.read_text()) if report_file.exists() else {}  # keep cuts and files this run skips
+    report = {"scene": scene["id"], "version": scene["version"], "cuts": dict(old.get("cuts", {}))}
 
     for cut_name, cut in scene["cuts"].items():
         if args.only and cut_name != args.only:

@@ -1007,9 +1007,9 @@ a{color:inherit}
     if(window.__ev3Phase) window.__ev3Phase(p,soft);
     st.textContent=(running?'Loop · ':'')+NM[p];
   }
-  function src(){vids.forEach(function(v){if(!v.getAttribute('src')&&v.offsetParent!==null){v.src=v.dataset.src; v.load();}});}
+  function src(){vids.forEach(function(v){if(!v.getAttribute('src')&&v.offsetParent!==null){v.src=(window.vphClips?window.vphClips.pick(v):v.dataset.src); v.load();}});}
   function seek0(){vids.forEach(function(v){v.pause(); try{v.currentTime=0;}catch(e){}});}
-  function playAll(){resetting=false; vids.forEach(function(v){v.play().catch(function(){});});}
+  function playAll(){resetting=false; vids.forEach(function(v){if(v.offsetParent!==null) v.play().catch(function(){});});}
   function clear(){clearTimeout(timer); timer=null;}
   function startReady(){                 /* box held up, panel says ready, then the reach stacker moves */
     clear(); resetting=true; seek0(); vids.forEach(function(v){v.classList.remove('fd3');}); phase('ready',true);
@@ -1033,7 +1033,7 @@ a{color:inherit}
     vids.forEach(function(v){v.pause(); v.removeAttribute('autoplay'); v.removeAttribute('src'); if(v.offsetParent!==null) v.poster=v.dataset.poster; v.load(); v.classList.remove('fd3');});
     cur=null; phase('ready',true); st.textContent='Still · Ready';
   }
-  vids.forEach(function(v){v.dataset.src=(window.vphClips?window.vphClips.pick(v):v.dataset.src); if(v.offsetParent!==null) v.poster=v.dataset.poster; v.removeAttribute('autoplay'); v.removeAttribute('loop'); v.pause();
+  vids.forEach(function(v){if(v.offsetParent!==null) v.poster=v.dataset.poster; v.removeAttribute('autoplay'); v.removeAttribute('loop'); v.pause();
     var sc=v.closest('.scene'); if(sc) setTimeout(function(){sc.style.backgroundImage='url("'+v.dataset.poster+'")';},900);});   /* the first frame, behind the video: the loop's dissolve lands on it */
   document.getElementById('replay').addEventListener('click',function(){first=false; loop();});
   document.getElementById('still').addEventListener('click',still);
