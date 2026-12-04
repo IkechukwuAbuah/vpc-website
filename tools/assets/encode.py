@@ -25,7 +25,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -118,7 +117,7 @@ def main() -> None:
         if master.is_dir():
             pngs = sorted(master.glob("f*.png"))
             pick = pngs[-1] if frame == "last" else pngs[round(float(frame) * fps)]
-            shutil.copy(pick, still_png)
+            run(["ffmpeg", "-y", "-v", "error", "-i", str(pick), "-vf", f"scale={w}:{h}:flags=lanczos", str(still_png)])
         else:
             run(["ffmpeg", "-y", "-v", "error", *sel, *inp, "-frames:v", "1", "-vf", f"scale={w}:{h}:flags=lanczos", str(still_png)])
         still_ref = ["-i", str(still_png)]
