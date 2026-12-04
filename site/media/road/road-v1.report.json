@@ -1,0 +1,80 @@
+{
+  "scene": "road",
+  "version": 1,
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "road-phone-v1.avif",
+        "kb": 26,
+        "crf": 32,
+        "ssim": 0.9921,
+        "ok": true
+      },
+      "webp": {
+        "file": "road-phone-v1.webp",
+        "kb": 31,
+        "crf": 56,
+        "ssim": 0.9904,
+        "ok": true
+      },
+      "jpg": {
+        "file": "road-phone-v1.jpg",
+        "kb": 67,
+        "crf": 6,
+        "ssim": 0.9917,
+        "ok": true
+      },
+      "av1": {
+        "file": "road-phone-v1.av1.mp4",
+        "kb": 61,
+        "crf": 58,
+        "ssim": 0.995,
+        "ok": true
+      },
+      "h264": {
+        "file": "road-phone-v1.h264.mp4",
+        "kb": 64,
+        "crf": 32,
+        "ssim": 0.9906,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "road-laptop-v1.avif",
+        "kb": 31,
+        "crf": 32,
+        "ssim": 0.9912,
+        "ok": true
+      },
+      "webp": {
+        "file": "road-laptop-v1.webp",
+        "kb": 39,
+        "crf": 62,
+        "ssim": 0.9908,
+        "ok": true
+      },
+      "jpg": {
+        "file": "road-laptop-v1.jpg",
+        "kb": 78,
+        "crf": 6,
+        "ssim": 0.9909,
+        "ok": true
+      },
+      "av1": {
+        "file": "road-laptop-v1.av1.mp4",
+        "kb": 64,
+        "crf": 58,
+        "ssim": 0.9952,
+        "ok": true
+      },
+      "h264": {
+        "file": "road-laptop-v1.h264.mp4",
+        "kb": 67,
+        "crf": 32,
+        "ssim": 0.9913,
+        "ok": true
+      }
+    }
+  }
+}

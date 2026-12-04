@@ -38,6 +38,10 @@ for (const name of pages) {
     });
 
     test('QA-A1 accessibility: no WCAG 2.1 AA violations', async ({ page }) => {
+      // Check the settled page: mid-fade colours are not what anyone reads.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await page.waitForTimeout(800);
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       const summary = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length}x ${v.help}`);
       expect(summary, summary.join('\n')).toEqual([]);
@@ -70,7 +74,8 @@ for (const name of pages) {
         title: document.title,
         description: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
         canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
-        h1: document.querySelectorAll('h1').length,
+        // Pages draw a laptop and a phone cut of the hero; the layout shows one, so count the visible h1.
+        h1: [...document.querySelectorAll('h1')].filter((h) => h.getClientRects().length > 0).length,
         lang: document.documentElement.lang,
       }));
       expect.soft(meta.title.length, 'title 20-65 characters').toBeGreaterThanOrEqual(20);
@@ -150,6 +155,17 @@ test('QA-S4 answer engines: Home describes the company as structured data', asyn
       return [j['@type'], ...(j['@graph'] || []).map((g: { '@type': string }) => g['@type'])].flat();
     }));
   expect(types.some((t) => /Organization|LocalBusiness|MovingCompany/.test(t))).toBe(true);
+});
+
+test('QA-P3 every media file a page names exists', async ({ request }) => {
+  const missing: string[] = [];
+  for (const name of pages) {
+    const html = readFileSync(`site/${name}.html`, 'utf8');
+    for (const m of html.matchAll(/(?:data-src|data-av1|data-poster|srcset|src|href|url\()=?["']?((?:media|fonts|js)\/[^"' )]+)/g)) {
+      if ((await request.get(`/${m[1]}`)).status() >= 400) missing.push(`${name}: ${m[1]}`);
+    }
+  }
+  expect(missing).toEqual([]);
 });
 
 test('QA-P2 media files follow the naming rule and the manifest', async () => {

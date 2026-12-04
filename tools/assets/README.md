@@ -1,7 +1,7 @@
 # Scene asset pipeline
 
-Every scene on the site is a picture first and a clip second. The still is the finished state
-and is what most visitors see first; the clip plays only when it is on screen and the visitor
+Every scene on the site is a picture first and a clip second. The still (by default the
+clip's last frame; today's scenes use the first, set by `stillAt`) is what most visitors see first; the clip plays only when it is on screen and the visitor
 can afford it. No 3D engine runs on the visitor's phone.
 
 ```
@@ -31,11 +31,13 @@ Kept outside git: `masters/<scene>/<cut>/` locally, synced to the Design shared 
 python3 tools/assets/encode.py <scene> [--dry-run] [--only phone|laptop]
 ```
 Per cut it writes AVIF, WebP and JPG stills and AV1 + H.264 clips to `site/media/<scene>/`,
-each at the best quality that fits its budget, plus a report (size, CRF, SSIM). It fails if a
-file cannot fit its budget above the quality floor: then shorten, simplify or re-render the
-scene, never just lower the floor. AV1 is dropped when it is not smaller than H.264.
+plus a report (size, CRF, SSIM). It fails if a file cannot fit its budget above the quality
+floor: then shorten, simplify or re-render the scene, never just lower the floor. AV1 is
+dropped when it is not smaller than H.264.
 
-Default budgets: still 45 KB, clip 200 KB; hero clip 300 KB phone, 500 KB laptop.
+Each file is the smallest encode that still matches the master (SSIM 0.99 for clips, 0.985 for
+stills) inside its budget. Default budgets: still 45 KB, clip 200 KB; hero clip 300 KB phone,
+350 KB laptop. Then run `python3 tools/assets/link.py` so pages point at the AV1 files that exist.
 
 ## 5. Name and version
 `site/media/<scene>/<scene>-<cut>-v<N>.<ext>`, e.g. `road-phone-v2.av1.mp4`.
@@ -43,9 +45,19 @@ Bump `version` in the manifest for any new render; old files stay until no page 
 Versioned names let the host cache media for a year.
 
 ## 6. Wire
-Pages use one `<figure class="scene">` per scene with a `<picture>` (see the header of
-`site/js/scene.js`). `scene.js` adds the clip when it is near the screen, picks the phone or laptop
-cut, AV1 where supported, and skips the clip for reduced motion, Save-Data and 2G.
+A clip is a `<video data-clip data-src=… data-av1=… data-poster=… preload="none">` with width and
+height (see the header of `site/js/clips.js`). `clips.js` sets the still only for the cut the layout
+shows, loads the clip when it is near the screen (AV1 where supported), pauses it off screen, and
+skips clips for reduced motion, Save-Data and 2G. Pages whose clip drives the status panel (Road,
+Terminal, Proof of delivery) keep their own loop and use `window.vphClips` for the same choices.
+Each page preloads its hero still with a media query per cut. Still-only pictures use `<picture>`
+(AVIF, WebP, JPG) with width, height and `loading="lazy"` below the first screen.
+
+## Fonts
+Self-hosted in `site/fonts/` (Manrope, Fraunces, DM Mono; latin and latin-ext). Fraunces is pinned
+with fonttools: opsz 144 for display, opsz 15 as "Fraunces Text" for the small italic in status
+cards. To rebuild, download the Google Fonts files and run `fonttools varLib.instancer` then
+`pyftsubset --flavor=woff2`.
 
 ## 7. Check
 `pnpm qa` and `pnpm qa:weigh` (see qa/README.md), then K reviews the contact sheet and a real phone.

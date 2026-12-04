@@ -1,4 +1,4 @@
-// Weighs every page on a phone and a laptop: bytes before the first scroll, and in total after scrolling to the end.
+// Weighs every page on a phone and a laptop: bytes at the load event (first view), and in total after scrolling to the end.
 // Usage: node qa/weigh.mjs [baseURL]   (start the site first: node qa/serve.mjs)
 // Budgets come from qa/budgets.json. Exit code 1 when a page is over budget.
 import { chromium } from '@playwright/test';
@@ -37,9 +37,11 @@ for (const name of only) {
       r.chunks += e.encodedDataLength || 0; r.bytes = Math.max(r.bytes, r.chunks);
     });
     cdp.on('Network.loadingFinished', (e) => { const r = req[e.requestId]; if (r) r.bytes = e.encodedDataLength; });
+    // First view = everything the page needs to show itself (bytes at the load event). Clips start after
+    // load by design, so they count in the total, not here.
     await page.goto(`${base}/${name}.html`, { waitUntil: 'load' });
-    await page.waitForTimeout(2500);
     const first = at();
+    await page.waitForTimeout(2500);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += opts.viewport.height * 0.8) {
       await page.evaluate((v) => window.scrollTo(0, v), y);

@@ -1,0 +1,80 @@
+{
+  "scene": "chain",
+  "version": 1,
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "chain-phone-v1.avif",
+        "kb": 44,
+        "crf": 32,
+        "ssim": 0.9882,
+        "ok": true
+      },
+      "webp": {
+        "file": "chain-phone-v1.webp",
+        "kb": 65,
+        "crf": 74,
+        "ssim": 0.99,
+        "ok": true
+      },
+      "jpg": {
+        "file": "chain-phone-v1.jpg",
+        "kb": 83,
+        "crf": 8,
+        "ssim": 0.9832,
+        "ok": true
+      },
+      "av1": {
+        "file": "chain-phone-v1.av1.mp4",
+        "kb": 223,
+        "crf": 54,
+        "ssim": 0.9902,
+        "ok": true
+      },
+      "h264": {
+        "file": "chain-phone-v1.h264.mp4",
+        "kb": 422,
+        "crf": 30,
+        "ssim": 0.9885,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "chain-laptop-v1.avif",
+        "kb": 40,
+        "crf": 36,
+        "ssim": 0.9861,
+        "ok": true
+      },
+      "webp": {
+        "file": "chain-laptop-v1.webp",
+        "kb": 61,
+        "crf": 68,
+        "ssim": 0.9905,
+        "ok": true
+      },
+      "jpg": {
+        "file": "chain-laptop-v1.jpg",
+        "kb": 84,
+        "crf": 8,
+        "ssim": 0.9852,
+        "ok": true
+      },
+      "av1": {
+        "file": "chain-laptop-v1.av1.mp4",
+        "kb": 243,
+        "crf": 54,
+        "ssim": 0.9911,
+        "ok": true
+      },
+      "h264": {
+        "file": "chain-laptop-v1.h264.mp4",
+        "kb": 485,
+        "crf": 30,
+        "ssim": 0.9896,
+        "ok": true
+      }
+    }
+  }
+}

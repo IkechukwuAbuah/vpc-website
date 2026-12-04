@@ -1,0 +1,29 @@
+{
+  "scene": "map-quote",
+  "version": 1,
+  "cuts": {
+    "laptop": {
+      "avif": {
+        "file": "map-quote-laptop-v1.avif",
+        "kb": 36,
+        "crf": 24,
+        "ssim": 0.9926,
+        "ok": true
+      },
+      "webp": {
+        "file": "map-quote-laptop-v1.webp",
+        "kb": 56,
+        "crf": 86,
+        "ssim": 0.9949,
+        "ok": true
+      },
+      "jpg": {
+        "file": "map-quote-laptop-v1.jpg",
+        "kb": 65,
+        "crf": 5,
+        "ssim": 0.9962,
+        "ok": true
+      }
+    }
+  }
+}

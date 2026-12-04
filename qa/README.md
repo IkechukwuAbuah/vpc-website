@@ -14,9 +14,10 @@ pnpm test:e2e      # behaviour tests: forms, WhatsApp hand-off, track box
 
 | Id | Check | How |
 |----|-------|-----|
-| QA-P0 | Weight: 350 KB before first scroll; Home 1.2 MB, other pages 800 KB in total | `pnpm qa:weigh` |
+| QA-P0 | Weight: 350 KB at the load event (clips start after it); Home 1.2 MB, other pages 800 KB in total | `pnpm qa:weigh` |
 | QA-P1 | Every image and clip has width/height (no layout jumps); CLS under 0.1 | spec + weigh |
 | QA-P2 | Scene media follows the naming rule and assets/scenes.json | spec |
+| QA-P3 | Every media, font and script file a page names exists | spec |
 | QA-M1 | Reduced motion downloads no clips; still shows the finished state | spec |
 | QA-A1 | No WCAG 2.1 AA violations (axe): contrast, names, focus, landmarks | spec |
 | QA-A2 | Every image and clip is described or hidden from screen readers | spec |

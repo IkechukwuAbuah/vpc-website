@@ -1,0 +1,42 @@
+/* Scene clips: the still (poster) shows first; the clip loads only when it can play and is worth the bytes.
+ *
+ *   <video data-clip data-src="media/road/road-laptop-v1.h264.mp4" data-av1="media/road/road-laptop-v1.av1.mp4"
+ *          data-poster="media/road/road-laptop-v1.webp" muted loop playsinline preload="none" width="960" height="802"></video>
+ *
+ * The still (data-poster) loads when the cut is shown by the layout and within a screen and a half of view,
+ * for every visitor. Preload the hero's still in <head> with a media query so it arrives with the page.
+ * A clip loads when it comes near the screen (a cut hidden by the layout never does), AV1 where the browser
+ * plays it, else H.264. Off screen it pauses. Nothing loads for reduced motion, Save-Data or a 2G link:
+ * those visitors keep the still. Pages whose clips drive a status panel run their own loop and use
+ * window.vphClips for the same decisions.
+ */
+(() => {
+  const conn = navigator.connection || {};
+  const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+    || !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+  const av1 = document.createElement('video').canPlayType('video/mp4; codecs="av01.0.05M.08"') === 'probably';
+  const pick = (v) => (av1 && v.dataset.av1) || v.dataset.src;
+  window.vphClips = { quiet, pick };
+
+  const stills = new IntersectionObserver((entries) => {
+    for (const { target: v, isIntersecting } of entries) {
+      if (isIntersecting) { v.poster = v.dataset.poster; stills.unobserve(v); }
+    }
+  }, { rootMargin: '50% 0px' });
+  const watchStills = () => document.querySelectorAll('video[data-poster]').forEach((v) => stills.observe(v));
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watchStills, { once: true }); else watchStills();
+  if (quiet()) return;
+
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target: v, isIntersecting } of entries) {
+      if (isIntersecting) {
+        if (!v.getAttribute('src')) { v.src = pick(v); v.load(); }
+        v.play().catch(() => {});
+      } else if (v.getAttribute('src')) {
+        v.pause();
+      }
+    }
+  }, { rootMargin: '150px 0px' });
+  const start = () => document.querySelectorAll('video[data-clip]').forEach((v) => seen.observe(v));
+  if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+})();

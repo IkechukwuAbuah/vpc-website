@@ -1,0 +1,52 @@
+{
+  "scene": "map-lagos",
+  "version": 1,
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "map-lagos-phone-v1.avif",
+        "kb": 20,
+        "crf": 24,
+        "ssim": 0.9953,
+        "ok": true
+      },
+      "webp": {
+        "file": "map-lagos-phone-v1.webp",
+        "kb": 31,
+        "crf": 86,
+        "ssim": 0.9963,
+        "ok": true
+      },
+      "jpg": {
+        "file": "map-lagos-phone-v1.jpg",
+        "kb": 40,
+        "crf": 6,
+        "ssim": 0.9963,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "map-lagos-laptop-v1.avif",
+        "kb": 66,
+        "crf": 24,
+        "ssim": 0.9957,
+        "ok": true
+      },
+      "webp": {
+        "file": "map-lagos-laptop-v1.webp",
+        "kb": 105,
+        "crf": 86,
+        "ssim": 0.9967,
+        "ok": true
+      },
+      "jpg": {
+        "file": "map-lagos-laptop-v1.jpg",
+        "kb": 145,
+        "crf": 6,
+        "ssim": 0.9966,
+        "ok": true
+      }
+    }
+  }
+}

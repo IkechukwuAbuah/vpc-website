@@ -11,10 +11,10 @@ For each cut (phone, laptop) it writes, into site/media/<scene>/:
   <scene>-<cut>-v<N>.jpg          still, last fallback and share image source
   <scene>-<cut>-v<N>.av1.mp4      clip, AV1 (Chrome, Firefox, Safari on newer iPhones)
   <scene>-<cut>-v<N>.h264.mp4     clip, H.264 (every other browser)
-Each file is encoded at the best quality that fits its budget: the CRF is searched from high
-quality down until the file fits. The quality floor (SSIM against the master) stops the search
-from shipping a file that looks broken; the run fails instead, and the clip must be shortened,
-simplified or re-rendered.
+Each file is the smallest encode that still matches the master (SSIM at or above ssimTarget in the
+manifest) and fits its budget. If the target can't be met inside the budget, the best-looking file that
+fits and stays above ssimFloor ships; if none does, the run fails and the clip must be shortened,
+simplified or re-rendered. AV1 is dropped when it is not smaller than H.264.
 
 Usage:
   python3 tools/assets/encode.py <scene-id> [--masters DIR] [--only phone|laptop] [--dry-run]
@@ -58,19 +58,32 @@ def ssim(a: Path, ref_args: list[str], w: int, h: int) -> float:
     return float(m.group(1)) if m else 0.0
 
 
-def fit(name: str, budget_kb: int, crfs: list[int], encode, out: Path, floor: float, measure) -> dict:
-    """Try each CRF from best quality down; keep the first file that fits the budget."""
+def fit(name: str, budget_kb: int, crfs: list[int], encode, out: Path, floor: float, measure, target: float) -> dict:
+    """Smallest file that still looks like the master (SSIM >= target) and fits the budget.
+
+    CRFs run from best quality to worst. If no file reaches the target inside the budget, the best-looking
+    file that fits and stays above the floor is kept; if none does, the scene fails.
+    """
+    tries = []
     for crf in crfs:
         encode(crf, out)
-        kb = out.stat().st_size / 1024
-        if kb <= budget_kb:
-            q = measure(out)
-            status = "ok" if q >= floor else "below quality floor"
-            print(f"  {name:<34} crf {crf:<3} {kb:7.0f} KB / {budget_kb} KB  ssim {q:.4f}  {status}")
-            return {"file": out.name, "kb": round(kb), "crf": crf, "ssim": round(q, 4), "ok": q >= floor}
-    kb = out.stat().st_size / 1024
-    print(f"  {name:<34} over budget at the lowest quality tried: {kb:.0f} KB / {budget_kb} KB")
-    return {"file": out.name, "kb": round(kb), "crf": crfs[-1], "ssim": None, "ok": False}
+        kb, q = out.stat().st_size / 1024, measure(out)
+        tries.append((crf, kb, q))
+        if q < floor:
+            break
+    good = [t for t in tries if t[2] >= target and t[1] <= budget_kb]
+    fallback = [t for t in tries if t[2] >= floor and t[1] <= budget_kb]
+    pick = min(good, key=lambda t: t[1]) if good else (max(fallback, key=lambda t: t[2]) if fallback else None)
+    if pick is None:
+        crf, kb, q = min(tries, key=lambda t: t[1])
+        print(f"  {name:<34} no encode fits {budget_kb} KB above the quality floor (smallest {kb:.0f} KB, ssim {q:.4f})")
+        return {"file": out.name, "kb": round(kb), "crf": crf, "ssim": round(q, 4), "ok": False}
+    crf, kb, q = pick
+    if crf != tries[-1][0]:
+        encode(crf, out)
+    note = "ok" if good else "ok, below target"
+    print(f"  {name:<34} crf {crf:<3} {kb:7.0f} KB / {budget_kb} KB  ssim {q:.4f}  {note}")
+    return {"file": out.name, "kb": round(kb), "crf": crf, "ssim": round(q, 4), "ok": True}
 
 
 def main() -> None:
@@ -78,6 +91,7 @@ def main() -> None:
     ap.add_argument("scene")
     ap.add_argument("--masters", default=None, help="folder holding <scene>/<cut>/ masters")
     ap.add_argument("--only", choices=["phone", "laptop"])
+    ap.add_argument("--stills-only", action="store_true", help="re-encode the stills, keep the clips")
     ap.add_argument("--dry-run", action="store_true", help="encode into a temp folder, write nothing to site/")
     args = ap.parse_args()
 
@@ -90,6 +104,10 @@ def main() -> None:
     out_dir = Path(tempfile.mkdtemp()) if args.dry_run else ROOT / "site" / "media" / scene["id"]
     out_dir.mkdir(parents=True, exist_ok=True)
     floor = defaults["ssimFloor"]
+    target = {**defaults["ssimTarget"], **scene.get("ssimTarget", {})}
+    st_t, clip_t = target["still"], target["clip"]
+    report_file = out_dir / f"{scene['id']}-v{scene['version']}.report.json"
+    old = json.loads(report_file.read_text()) if args.stills_only and report_file.exists() else {}
     report = {"scene": scene["id"], "version": scene["version"], "cuts": {}}
 
     for cut_name, cut in scene["cuts"].items():
@@ -110,7 +128,7 @@ def main() -> None:
 
         # Still: the finished state, the clip's last frame unless the manifest names one.
         still_png = out_dir / f"{stem}.still.png"
-        frame = cut.get("stillAt", "last")  # "last" or seconds into the clip
+        frame = cut.get("stillAt", scene.get("stillAt", "last"))  # "last" or seconds into the clip
         sel = ["-sseof", "-0.1"] if frame == "last" else ["-ss", str(frame)]
         if master.suffix.lower() in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".exr"}:
             sel = []  # a still-only master is already the picture
@@ -125,37 +143,37 @@ def main() -> None:
         res["avif"] = fit(f"{stem}.avif", b["still"], [24, 28, 32, 36, 40, 44, 48],
                           lambda c, o: run(["ffmpeg", "-y", "-v", "error", "-i", str(still_png), "-c:v", "libaom-av1",
                                             "-still-picture", "1", "-crf", str(c), "-cpu-used", "4", "-pix_fmt", "yuv420p", str(o)]),
-                          out_dir / f"{stem}.avif", floor, lambda o: ssim(o, still_ref, w, h))
+                          out_dir / f"{stem}.avif", floor, lambda o: ssim(o, still_ref, w, h), st_t)
         res["webp"] = fit(f"{stem}.webp", round(b["still"] * 1.5), [86, 80, 74, 68, 62, 56, 50],
                           lambda c, o: run(["ffmpeg", "-y", "-v", "error", "-i", str(still_png), "-c:v", "libwebp",
                                             "-quality", str(c), "-compression_level", "6", str(o)]),
-                          out_dir / f"{stem}.webp", floor, lambda o: ssim(o, still_ref, w, h))
-        res["jpg"] = fit(f"{stem}.jpg", round(b["still"] * 2), [3, 4, 5, 6, 8, 10],
+                          out_dir / f"{stem}.webp", floor, lambda o: ssim(o, still_ref, w, h), st_t)
+        res["jpg"] = fit(f"{stem}.jpg", round(b["still"] * 2), [3, 4, 5, 6, 8, 10, 12, 15],
                          lambda c, o: run(["ffmpeg", "-y", "-v", "error", "-i", str(still_png), "-q:v", str(c), str(o)]),
-                         out_dir / f"{stem}.jpg", floor, lambda o: ssim(o, still_ref, w, h))
+                         out_dir / f"{stem}.jpg", floor, lambda o: ssim(o, still_ref, w, h), st_t)
         still_png.unlink()
 
-        if not cut.get("stillOnly"):
+        if not cut.get("stillOnly") and not args.stills_only:
             clip_budget = b["clip"]
-            res["av1"] = fit(f"{stem}.av1.mp4", clip_budget, [30, 34, 38, 42, 46, 50, 54],
+            res["av1"] = fit(f"{stem}.av1.mp4", clip_budget, [30, 34, 38, 42, 46, 50, 54, 58],
                              lambda c, o: run(["ffmpeg", "-y", "-v", "error", *inp, "-vf", scale, "-r", str(fps), "-an",
                                                "-c:v", "libsvtav1", "-preset", "5", "-crf", str(c), "-g", str(fps * 10),
                                                "-svtav1-params", "tune=0", "-movflags", "+faststart", str(o)]),
-                             out_dir / f"{stem}.av1.mp4", floor, lambda o: ssim(o, inp, w, h))
-            res["h264"] = fit(f"{stem}.h264.mp4", round(clip_budget * 1.6), [22, 24, 26, 28, 30, 32, 34],
+                             out_dir / f"{stem}.av1.mp4", floor, lambda o: ssim(o, inp, w, h), clip_t)
+            res["h264"] = fit(f"{stem}.h264.mp4", round(clip_budget * 1.6), [22, 24, 26, 28, 30, 32, 34, 36],
                               lambda c, o: run(["ffmpeg", "-y", "-v", "error", *inp, "-vf", scale, "-r", str(fps), "-an",
                                                 "-c:v", "libx264", "-preset", "veryslow", "-crf", str(c), "-tune", "animation",
                                                 "-profile:v", "high", "-movflags", "+faststart", str(o)]),
-                              out_dir / f"{stem}.h264.mp4", floor, lambda o: ssim(o, inp, w, h))
+                              out_dir / f"{stem}.h264.mp4", floor, lambda o: ssim(o, inp, w, h), clip_t)
             # AV1 only earns its place when it is smaller than the H.264 file at the same look.
             if res["av1"]["kb"] >= res["h264"]["kb"]:
                 (out_dir / res["av1"]["file"]).unlink()
                 print(f"  dropped {res['av1']['file']}: not smaller than H.264")
                 res["av1"] = {**res["av1"], "dropped": True, "ok": True}
-        report["cuts"][cut_name] = res
+        report["cuts"][cut_name] = {**old.get("cuts", {}).get(cut_name, {}), **res}
 
-    (out_dir / f"{scene['id']}-v{scene['version']}.report.json").write_text(json.dumps(report, indent=2))
-    bad = [f"{c}/{k}" for c, r in report["cuts"].items() for k, v in r.items() if not v["ok"]]
+    report_file.write_text(json.dumps(report, indent=2))
+    bad = [f"{c}/{k}" for c, r in report["cuts"].items() for k, v in r.items() if not v.get("ok")]
     print(f"\nwrote {out_dir}")
     if bad:
         sys.exit(f"FAILED (over budget or below quality floor): {', '.join(bad)}")

@@ -1,0 +1,43 @@
+{
+  "scene": "gate",
+  "version": 1,
+  "cuts": {
+    "laptop": {
+      "avif": {
+        "file": "gate-laptop-v1.avif",
+        "kb": 37,
+        "crf": 28,
+        "ssim": 0.9912,
+        "ok": true
+      },
+      "webp": {
+        "file": "gate-laptop-v1.webp",
+        "kb": 47,
+        "crf": 74,
+        "ssim": 0.9902,
+        "ok": true
+      },
+      "jpg": {
+        "file": "gate-laptop-v1.jpg",
+        "kb": 83,
+        "crf": 6,
+        "ssim": 0.9883,
+        "ok": true
+      },
+      "av1": {
+        "file": "gate-laptop-v1.av1.mp4",
+        "kb": 76,
+        "crf": 58,
+        "ssim": 0.9937,
+        "ok": true
+      },
+      "h264": {
+        "file": "gate-laptop-v1.h264.mp4",
+        "kb": 104,
+        "crf": 30,
+        "ssim": 0.9911,
+        "ok": true
+      }
+    }
+  }
+}
