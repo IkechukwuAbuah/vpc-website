@@ -27,3 +27,4 @@ test-results/
 playwright-report/
 masters/
 qa/out/
+__pycache__/
