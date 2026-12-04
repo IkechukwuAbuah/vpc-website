@@ -156,3 +156,21 @@ test('clearing the track box hides the old result', async ({ page }) => {
   await page.locator('#tf button[type=submit], #tf button').first().click();
   await expect(page.locator('#res')).toBeHidden();
 });
+
+for (const path of ['/watchtower.html', '/track.html?q=CMAU4829139']) {
+  test(`full-screen map opens and closes by mouse and keyboard on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const open = page.locator('button.fsb[data-fs="1"]:visible').first();
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    const back = page.locator('button.fsb[data-fs="0"]:visible').first();
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(page.locator('.fs')).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.fs')).toHaveCount(0);
+  });
+}
