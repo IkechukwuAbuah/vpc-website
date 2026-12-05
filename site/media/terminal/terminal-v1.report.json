@@ -1,69 +1,70 @@
 {
   "scene": "terminal",
   "version": 1,
+  "look": "look-v1",
   "cuts": {
     "phone": {
       "avif": {
         "file": "terminal-phone-v1.avif",
-        "kb": 26,
+        "kb": 25,
         "crf": 28,
-        "ssim": 0.991,
+        "ssim": 0.9902,
         "ok": true
       },
       "webp": {
         "file": "terminal-phone-v1.webp",
-        "kb": 36,
-        "crf": 74,
-        "ssim": 0.99,
+        "kb": 41,
+        "crf": 80,
+        "ssim": 0.9912,
         "ok": true
       },
       "jpg": {
         "file": "terminal-phone-v1.jpg",
-        "kb": 77,
-        "crf": 5,
-        "ssim": 0.9911,
+        "kb": 86,
+        "crf": 4,
+        "ssim": 0.9912,
         "ok": true
       },
       "av1": {
         "file": "terminal-phone-v1.av1.mp4",
-        "kb": 54,
+        "kb": 52,
         "crf": 58,
-        "ssim": 0.9932,
+        "ssim": 0.9931,
         "ok": true
       },
       "h264": {
         "file": "terminal-phone-v1.h264.mp4",
         "kb": 70,
         "crf": 30,
-        "ssim": 0.9906,
+        "ssim": 0.9904,
         "ok": true
       }
     },
     "laptop": {
       "avif": {
         "file": "terminal-laptop-v1.avif",
-        "kb": 32,
+        "kb": 30,
         "crf": 28,
-        "ssim": 0.9904,
+        "ssim": 0.9901,
         "ok": true
       },
       "webp": {
         "file": "terminal-laptop-v1.webp",
         "kb": 51,
         "crf": 80,
-        "ssim": 0.992,
+        "ssim": 0.9907,
         "ok": true
       },
       "jpg": {
         "file": "terminal-laptop-v1.jpg",
         "kb": 90,
         "crf": 5,
-        "ssim": 0.9902,
+        "ssim": 0.9884,
         "ok": true
       },
       "av1": {
         "file": "terminal-laptop-v1.av1.mp4",
-        "kb": 57,
+        "kb": 56,
         "crf": 58,
         "ssim": 0.9939,
         "ok": true
@@ -72,7 +73,7 @@
         "file": "terminal-laptop-v1.h264.mp4",
         "kb": 71,
         "crf": 30,
-        "ssim": 0.9912,
+        "ssim": 0.9911,
         "ok": true
       }
     }

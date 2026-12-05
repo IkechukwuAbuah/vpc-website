@@ -6,7 +6,7 @@ can afford it. No 3D engine runs on the visitor's phone.
 
 ```
 brief ─▶ render (per scene, its own process) ─▶ master ─▶ encode.py ─▶ site/media ─▶ page
- K OK       Blender / other, 2x, lossless       not in git   budgets      versioned     scene.js
+ K OK       Blender passes + look-vN, 2x       not in git   budgets      versioned     clips.js
 ```
 
 ## 1. Brief (one per scene, in assets/scenes.json)
@@ -38,6 +38,14 @@ dropped when it is not smaller than H.264.
 Each file is the smallest encode that still matches the master (SSIM 0.99 for clips, 0.985 for
 stills) inside its budget. Default budgets: still 45 KB, clip 200 KB; hero clip 300 KB phone,
 350 KB laptop. Then run `python3 tools/assets/link.py` so pages point at the AV1 files that exist.
+
+## 4b. Look (shader and post)
+Grade, bloom, fog and colour mapping are one versioned look (`assets/looks/look-vN.json`, with a Blender
+compositor preset of the same name). Render passes (EXR: colour, depth, object masks) once per scene;
+the look composites them into the master. Each scene names its look in the manifest (default `look-v1`),
+so a new look is a re-composite and re-encode of every scene, no new 3D render, and all scenes stay matched.
+The encoder applies the look's delivery side: a light deband before encoding and 10-bit AV1, so dark
+gradients do not band. Line-art scenes (maps) set `"deband": false`. Grain stays off: it costs the most bytes.
 
 ## 5. Name and version
 `site/media/<scene>/<scene>-<cut>-v<N>.<ext>`, e.g. `road-phone-v2.av1.mp4`.

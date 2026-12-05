@@ -1,0 +1,8 @@
+{
+  "id": "look-v1",
+  "note": "Today's diorama look, as rendered. The grade, bloom and fog live in the render (Blender compositor preset of the same name once scenes move to Blender); this file holds the delivery side of the look, applied by encode.py to every scene that names it.",
+  "compositorPreset": "looks/look-v1.blend",
+  "deband": { "filter": "gradfun", "strength": 1.2, "radius": 16 },
+  "av1TenBit": true,
+  "grain": 0
+}

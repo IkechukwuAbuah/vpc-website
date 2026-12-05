@@ -1,6 +1,7 @@
 {
   "scene": "map-quote",
   "version": 1,
+  "look": "look-v1",
   "cuts": {
     "laptop": {
       "avif": {

@@ -18,7 +18,7 @@
   // (many mid-range Androids) gets H.264, which it plays without stutter. Until the answer is in: H.264.
   let av1 = false;
   if (navigator.mediaCapabilities) {
-    navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="av01.0.05M.08"',
+    navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="av01.0.05M.10"',
       width: 1280, height: 800, bitrate: 1000000, framerate: 25 } })
       .then((r) => { av1 = r.supported && r.smooth && r.powerEfficient; }).catch(() => {});
   }

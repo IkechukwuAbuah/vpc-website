@@ -10,7 +10,8 @@
     "ssimTarget": {
       "still": 0.99,
       "clip": 0.99
-    }
+    },
+    "look": "look-v1"
   },
   "scenes": [
     {
@@ -182,7 +183,8 @@
       },
       "ssimTarget": {
         "still": 0.996
-      }
+      },
+      "deband": false
     },
     {
       "id": "map-quote",
@@ -204,7 +206,8 @@
       },
       "ssimTarget": {
         "still": 0.996
-      }
+      },
+      "deband": false
     }
   ]
 }

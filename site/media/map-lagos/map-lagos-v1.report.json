@@ -1,6 +1,7 @@
 {
   "scene": "map-lagos",
   "version": 1,
+  "look": "look-v1",
   "cuts": {
     "phone": {
       "avif": {

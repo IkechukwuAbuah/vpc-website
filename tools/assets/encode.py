@@ -16,6 +16,10 @@ manifest) and fits its budget. If the target can't be met inside the budget, the
 fits and stays above ssimFloor ships; if none does, the run fails and the clip must be shortened,
 simplified or re-rendered. AV1 is dropped when it is not smaller than H.264.
 
+Looks: each scene names a look (assets/looks/<id>.json; default in the manifest). Grade, bloom and fog
+are part of the render; the look file sets the delivery side: deband before encoding and 10-bit AV1,
+so dark gradients do not band. Grain stays off: it costs more bytes than anything else.
+
 Usage:
   python3 tools/assets/encode.py <scene-id> [--masters DIR] [--only phone|laptop] [--dry-run]
 Needs ffmpeg with libsvtav1, libaom-av1, libx264 and libwebp.
@@ -32,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "assets" / "scenes.json"
+LOOKS = ROOT / "assets" / "looks"
 
 
 def run(cmd: list[str]) -> str:
@@ -106,9 +111,15 @@ def main() -> None:
     floor = defaults["ssimFloor"]
     target = {**defaults["ssimTarget"], **scene.get("ssimTarget", {})}
     st_t, clip_t = target["still"], target["clip"]
+    # The look: grade and glow are in the master; its delivery side (deband, 10-bit AV1) is applied here,
+    # so every scene on one look ships the same way and a look change is one re-encode, not a re-render.
+    look = json.loads((LOOKS / f"{scene.get('look', defaults.get('look', 'look-v1'))}.json").read_text())
+    db = look.get("deband") if scene.get("deband", True) else None  # line-art maps have no gradients to band
+    deband = f",{db['filter']}=strength={db['strength']}:radius={db['radius']}" if db else ""
+    av1_fmt = "yuv420p10le" if look.get("av1TenBit") else "yuv420p"
     report_file = out_dir / f"{scene['id']}-v{scene['version']}.report.json"
     old = json.loads(report_file.read_text()) if report_file.exists() else {}  # keep cuts and files this run skips
-    report = {"scene": scene["id"], "version": scene["version"], "cuts": dict(old.get("cuts", {}))}
+    report = {"scene": scene["id"], "version": scene["version"], "look": look["id"], "cuts": dict(old.get("cuts", {}))}
 
     for cut_name, cut in scene["cuts"].items():
         if args.only and cut_name != args.only:
@@ -122,7 +133,8 @@ def main() -> None:
         inp = master_input(master, fps)
         stem = f"{scene['id']}-{cut_name}-v{scene['version']}"
         b = {**defaults["budgetsKB"], **scene.get("budgetsKB", {}), **cut.get("budgetsKB", {})}
-        scale = f"scale={w}:{h}:flags=lanczos,format=yuv420p"
+        scale = f"scale={w}:{h}:flags=lanczos{deband},format=yuv420p"
+        scale_av1 = f"scale={w}:{h}:flags=lanczos{deband},format={av1_fmt}"
         print(f"{stem}  ({w}x{h} @ {fps} fps, master {master})")
         res: dict = {}
 
@@ -135,9 +147,9 @@ def main() -> None:
         if master.is_dir():
             pngs = sorted(master.glob("f*.png"))
             pick = pngs[-1] if frame == "last" else pngs[round(float(frame) * fps)]
-            run(["ffmpeg", "-y", "-v", "error", "-i", str(pick), "-vf", f"scale={w}:{h}:flags=lanczos", str(still_png)])
+            run(["ffmpeg", "-y", "-v", "error", "-i", str(pick), "-vf", f"scale={w}:{h}:flags=lanczos{deband}", str(still_png)])
         else:
-            run(["ffmpeg", "-y", "-v", "error", *sel, *inp, "-frames:v", "1", "-vf", f"scale={w}:{h}:flags=lanczos", str(still_png)])
+            run(["ffmpeg", "-y", "-v", "error", *sel, *inp, "-frames:v", "1", "-vf", f"scale={w}:{h}:flags=lanczos{deband}", str(still_png)])
         still_ref = ["-i", str(still_png)]
 
         res["avif"] = fit(f"{stem}.avif", b["still"], [24, 28, 32, 36, 40, 44, 48],
@@ -156,7 +168,7 @@ def main() -> None:
         if not cut.get("stillOnly") and not args.stills_only:
             clip_budget = b["clip"]
             res["av1"] = fit(f"{stem}.av1.mp4", clip_budget, [30, 34, 38, 42, 46, 50, 54, 58],
-                             lambda c, o: run(["ffmpeg", "-y", "-v", "error", *inp, "-vf", scale, "-r", str(fps), "-an",
+                             lambda c, o: run(["ffmpeg", "-y", "-v", "error", *inp, "-vf", scale_av1, "-r", str(fps), "-an",
                                                "-c:v", "libsvtav1", "-preset", "5", "-crf", str(c), "-g", str(fps * 10),
                                                "-svtav1-params", "tune=0", "-movflags", "+faststart", str(o)]),
                              out_dir / f"{stem}.av1.mp4", floor, lambda o: ssim(o, inp, w, h), clip_t)

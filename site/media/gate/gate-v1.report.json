@@ -1,32 +1,33 @@
 {
   "scene": "gate",
   "version": 1,
+  "look": "look-v1",
   "cuts": {
     "laptop": {
       "avif": {
         "file": "gate-laptop-v1.avif",
-        "kb": 37,
+        "kb": 36,
         "crf": 28,
-        "ssim": 0.9912,
+        "ssim": 0.9904,
         "ok": true
       },
       "webp": {
         "file": "gate-laptop-v1.webp",
-        "kb": 47,
-        "crf": 74,
-        "ssim": 0.9902,
+        "kb": 56,
+        "crf": 80,
+        "ssim": 0.9913,
         "ok": true
       },
       "jpg": {
         "file": "gate-laptop-v1.jpg",
         "kb": 83,
         "crf": 6,
-        "ssim": 0.9883,
+        "ssim": 0.9865,
         "ok": true
       },
       "av1": {
         "file": "gate-laptop-v1.av1.mp4",
-        "kb": 76,
+        "kb": 75,
         "crf": 58,
         "ssim": 0.9937,
         "ok": true
@@ -35,7 +36,7 @@
         "file": "gate-laptop-v1.h264.mp4",
         "kb": 104,
         "crf": 30,
-        "ssim": 0.9911,
+        "ssim": 0.991,
         "ok": true
       }
     }
