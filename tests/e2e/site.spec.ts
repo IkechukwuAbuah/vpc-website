@@ -189,3 +189,18 @@ for (const name of ['services-road', 'services-terminal', 'proof-of-delivery']) 
     expect(loaded).toBeLessThanOrEqual(2);
   });
 }
+
+test('measurement: events queue locally, carry no personal data, and never load analytics off vpc.com.ng', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (/_vercel|insights/.test(r.url())) outside.push(r.url()); });
+  await page.goto('/track.html');
+  await page.fill('#q1', 'CMAU4829139');
+  await page.locator('#tf button[type=submit], #tf button').first().click();
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = 'tel:+2349096673176'; document.body.append(a); a.click(); });
+  const events = await page.evaluate(() => (window as any).vaq.map((a: any[]) => a[1]));
+  const names = events.map((e: any) => e.name);
+  expect(names).toContain('Track searched');
+  expect(names).toContain('Contact tap');
+  expect(JSON.stringify(events)).not.toContain('CMAU4829139');
+  expect(outside).toEqual([]);
+});
