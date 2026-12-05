@@ -49,6 +49,6 @@ Results land in qa/out/ (git-ignored): `weights.json`, `qa-results.json`.
 
 ## Measurement (site/js/measure.js)
 Events: Track searched, Quote send tapped, Request started, WhatsApp hand-off, Contact tap (phone/email/WhatsApp),
-Clip played (scene, codec), Clips off (why), Script error. Never names, numbers or message text.
-Off until Vercel Web Analytics and Speed Insights are enabled and their two script paths are set at the top of
-measure.js; loads only on vpc.com.ng. Until then events wait in `window.vaq` (tests read it there).
+Clip played (scene, codec), Clips off (why), Script error. Tracking references and raw error text are excluded.
+The Vercel scripts load only on vpc.com.ng and its subdomains. The paths are served by Vercel after deployment.
+Locally and on preview deployments, events stay in `window.vaq` for testing.

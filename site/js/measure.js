@@ -1,29 +1,38 @@
-/* Site measurement: a few named events, script errors, and (once switched on) Vercel Web Analytics and
- * Speed Insights. Vercel records the page with each event, so data carries at most 2 fields (the Pro limit). Nothing personal is ever sent: no names, numbers or message text, only which action
- * happened and where. Off until the two script paths below are filled in (Vercel project > Analytics /
- * Speed Insights > Enable shows them) and the page runs on vpc.com.ng. Until then events wait in window.vaq.
+/* Site measurement loads Vercel Web Analytics and Speed Insights on vpc.com.ng.
+ * Events carry at most two properties. Locally and on previews they stay in window.vaq.
  *
  *   window.vphTrack('Quote sent', { via: 'whatsapp' })   // from any page script
  */
 (() => {
-  const ANALYTICS_SRC = '';      // e.g. '/<path from Vercel>/script.js'
-  const SPEED_SRC = '';          // e.g. '/<path from Vercel>/script.js'
   const live = /(^|\.)vpc\.com\.ng$/.test(location.hostname);
 
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-  const load = (src) => { const s = document.createElement('script'); s.defer = true; s.src = src; document.head.appendChild(s); };
-  if (live && ANALYTICS_SRC) load(ANALYTICS_SRC);
-  if (live && SPEED_SRC) load(SPEED_SRC);
+
+  if (live) {
+    // The tracking page accepts shipment references in its URL.
+    const redactUrl = (event) => ({ ...event, url: event.url.split(/[?#]/, 1)[0] });
+    window.va('beforeSend', redactUrl);
+    window.si('beforeSend', redactUrl);
+
+    for (const src of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) {
+      const script = document.createElement('script');
+      script.defer = true;
+      script.referrerPolicy = 'strict-origin';
+      script.src = src;
+      document.head.appendChild(script);
+    }
+  }
 
   const track = (name, data = {}) => { try { window.va('event', { name, data }); } catch (e) { /* never break the page */ } };
   window.vphTrack = track;
 
-  // Script errors, at most 5 per visit, trimmed (no stack, no user data).
+  // Count up to five script errors per visit without collecting diagnostic text.
   let errors = 0;
   addEventListener('error', (e) => {
-    if (errors++ >= 5 || !e.message) return;
-    track('Script error', { message: String(e.message).slice(0, 120), at: `${String(e.filename || '').split('/').pop().slice(0, 60)}:${e.lineno || 0}` });
+    if (!e.message || errors >= 5) return;
+    errors++;
+    track('Script error');
   });
 
   // Contact taps: WhatsApp, phone, email links anywhere on the page.
