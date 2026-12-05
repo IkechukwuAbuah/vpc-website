@@ -1,7 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Track a shipment · VirgoPoint Haulage</title><meta name="description" content="Check the status of your shipment, BL or container with VirgoPoint Haulage."><link rel="icon" href="img/haulage-emblem-navy.svg" type="image/svg+xml">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Track a shipment · VirgoPoint Haulage</title><meta name="description" content="Check the status of your shipment, BL or container with VirgoPoint Haulage."><link rel="canonical" href="https://vpc.com.ng/track"><meta property="og:type" content="website"><meta property="og:site_name" content="VirgoPoint Haulage"><meta property="og:title" content="Track a shipment · VirgoPoint Haulage"><meta property="og:description" content="Check the status of your shipment, BL or container with VirgoPoint Haulage."><meta property="og:url" content="https://vpc.com.ng/track"><meta property="og:image" content="https://vpc.com.ng/media/share/vph-share-v1.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="img/haulage-emblem-navy.svg" type="image/svg+xml">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/fraunces-display-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="fonts/fonts.css"><script src="js/clips.js"></script><script src="js/measure.js" defer></script>
 <style>:root{--bg:#F3F6FB;--panel:#FFFFFF;--fg:#0C1931;--muted:#4A5878;--subtle:#5F6B85;--line:#D9DEE8;--red:#E40028;--red-text:#C8001F;--indigo:#2D3BE4;--frame:#E6EAF2;
 --sans:'Manrope',system-ui,sans-serif;--mono:'DM Mono',ui-monospace,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1931;--panel:#122243;--fg:#F7F8FB;--muted:#B5BCCB;--subtle:#8F9AB0;--line:#24365F;--red-text:#FF5C75;--indigo:#8C96F0;--frame:#071022;color-scheme:dark}}
@@ -415,7 +414,7 @@ video.mv{transition:opacity .6s ease}
 @media (hover:hover){.dev.ph .btn.mnu3:hover{--bg:#D8DDE7}}
 .dev.ph .btn.mnu3:active{transform:scale(.97)}
 .dev.ph .btn.mnu3:focus-visible{outline:2px solid #2D3BE4;outline-offset:2px}
-.ev3 .cd3 p.s3 em.nx3{font:italic 400 calc(13.5*var(--u))/1 'Fraunces',Georgia,serif;font-variation-settings:"opsz" 14;letter-spacing:0;color:#33425E}
+.ev3 .cd3 p.s3 em.nx3{font:italic 400 calc(13.5*var(--u))/1 'Fraunces Text',Georgia,serif;font-variation-settings:"opsz" 14;letter-spacing:0;color:#33425E}
 .ev3 .cd3 p.s3 .lb3{font:500 calc(10.5*var(--u))/1 'DM Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#5F6B85;font-style:normal;margin-right:calc(6*var(--u))}
 .ev3 .cd3 p.s3 em.nx3{font-size:calc(14*var(--u));color:#33425E}
 .ev3 .nt3 .u32{display:none}
@@ -432,7 +431,7 @@ video.mv{transition:opacity .6s ease}
 .ev3 .if3:focus-visible .ic3{outline:2px solid #2D3BE4;outline-offset:3px}
 .ev3 .if3 .tt3{position:absolute;left:calc(-8*var(--u));bottom:calc(100% + 10*var(--u));width:max-content;max-width:calc(220*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));background:#0C1931;color:#fff;font:500 calc(12.5*var(--u))/1.4 'Manrope',system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:0;transform:translateY(calc(4*var(--u)));pointer-events:none;transition:opacity .2s ease,transform .2s var(--e3);z-index:5;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 6px) 100%,0 100%)}
 .ev3 .if3:hover .tt3,.ev3 .if3:focus-visible .tt3,.ev3 .if3.on3 .tt3{opacity:1;transform:none}
-.ev3 .hd3.it3 .k3{font:italic 400 calc(16*var(--u))/1.2 'Fraunces',Georgia,serif;font-variation-settings:"opsz" 16;color:#0C1931}
+.ev3 .hd3.it3 .k3{font:italic 400 calc(16*var(--u))/1.2 'Fraunces Text',Georgia,serif;font-variation-settings:"opsz" 16;color:#0C1931}
 .ev3 button.sp3.mo3.oc3b{justify-content:flex-end}
 .dev.lap .tx{width:44.2cqw;padding-right:4.44cqw}
 .dev.lap .ev3{max-width:none}
@@ -1176,8 +1175,8 @@ h1 em{font-weight:300}
 const T={ship:'VPH-41171',cont:'CMAU 482913 9',size:'40 ft',truck:'LND 652 KP',driver:'Musa B.',from:'Apapa',to:'Agbara',
  assigned:'09:40',loaded:'11:40',out:'12:25',now:'13:35',eta:'14:05',w0:'14:00',w1:'15:00',done:22,left:15,code:'5172'};
 const MAP={
- phone:{img:'trk/img/map-phone.jpg',w:390,h:600,done:'M345.0 237.0L348.0 238.2L348.6 237.0L350.0 236.6L345.5 225.8L344.0 210.5L345.8 206.1L337.2 203.1L327.6 202.7L322.4 204.2L295.9 222.8L292.2 224.2L260.5 224.3L218.0 229.4L197.5 224.2L169.1 224.2',left:'M169.1 224.2L165.3 222.6L135.0 200.6L110.9 187.3L105.6 186.2L87.2 185.6L48.7 179.0L47.6 177.7L46.5 171.8L41.3 172.7L41.7 174.3L40.0 174.3',truck:[169.1,224.2],ang:-164,start:[345,237],end:[40,174]},
- lap:{img:'trk/img/map-lap.jpg',w:1200,h:700,done:'M1128.4 424.3L1135.4 427.2L1136.8 424.2L1138.6 424.5L1140.0 423.3L1129.6 398.3L1129.0 382.0L1126.0 362.8L1130.2 352.4L1119.4 347.6L1110.3 345.5L1088.0 344.7L1075.9 348.0L1047.3 367.2L1014.5 391.3L1005.8 394.6L932.0 394.8L833.5 406.7L823.7 405.7L785.8 394.7L735.1 395.6L719.9 394.5',left:'M719.9 394.5L711.1 390.9L640.6 339.9L584.6 309.0L572.4 306.3L529.5 305.0L440.1 289.6L437.6 286.5L435.2 272.8L423.1 274.9L423.8 278.8L422.8 278.1L420.0 278.7',truck:[719.9,394.5],ang:-164,start:[1129,424],end:[420,278]}
+ phone:{img:'media/map-lagos/map-lagos-phone-v1.webp',w:390,h:600,done:'M345.0 237.0L348.0 238.2L348.6 237.0L350.0 236.6L345.5 225.8L344.0 210.5L345.8 206.1L337.2 203.1L327.6 202.7L322.4 204.2L295.9 222.8L292.2 224.2L260.5 224.3L218.0 229.4L197.5 224.2L169.1 224.2',left:'M169.1 224.2L165.3 222.6L135.0 200.6L110.9 187.3L105.6 186.2L87.2 185.6L48.7 179.0L47.6 177.7L46.5 171.8L41.3 172.7L41.7 174.3L40.0 174.3',truck:[169.1,224.2],ang:-164,start:[345,237],end:[40,174]},
+ lap:{img:'media/map-lagos/map-lagos-laptop-v1.webp',w:1200,h:700,done:'M1128.4 424.3L1135.4 427.2L1136.8 424.2L1138.6 424.5L1140.0 423.3L1129.6 398.3L1129.0 382.0L1126.0 362.8L1130.2 352.4L1119.4 347.6L1110.3 345.5L1088.0 344.7L1075.9 348.0L1047.3 367.2L1014.5 391.3L1005.8 394.6L932.0 394.8L833.5 406.7L823.7 405.7L785.8 394.7L735.1 395.6L719.9 394.5',left:'M719.9 394.5L711.1 390.9L640.6 339.9L584.6 309.0L572.4 306.3L529.5 305.0L440.1 289.6L437.6 286.5L435.2 272.8L423.1 274.9L423.8 278.8L422.8 278.1L420.0 278.7',truck:[719.9,394.5],ang:-164,start:[1129,424],end:[420,278]}
 };
 const ICO={port:'<circle cx="12" cy="5" r="2" stroke="#0C1931" stroke-width="1.75" stroke-linejoin="miter" stroke-linecap="square" fill="none"/><path d="M12,7 V20.5 M8.5,10 H15.5 M4,13.5 C4,17.5 7.5,20.5 12,20.5 C16.5,20.5 20,17.5 20,13.5 M2.5,15 L4,13.5 L5.5,15 M18.5,15 L20,13.5 L21.5,15" stroke="#0C1931" stroke-width="1.75" stroke-linejoin="miter" stroke-linecap="square" fill="none"/>',wh:'<path d="M3,20.5 V9 L12,4 L21,9 V20.5 Z" stroke="#0C1931" stroke-width="1.75" stroke-linejoin="miter" stroke-linecap="square" fill="none"/><path d="M7.5,20.5 V13 H16.5 V20.5 M7.5,15.5 H16.5 M7.5,18 H16.5" stroke="#0C1931" stroke-width="1.75" stroke-linejoin="miter" stroke-linecap="square" fill="none"/>'};
 const whMark=(x,y,z)=>{const k=z/24;return `<g transform="translate(${x-12*k} ${y-13*k}) scale(${k})"><path d="M1.5,22 V10.5 L12,4 L22.5,10.5 V22 Z" fill="#0C1931" stroke="#fff" stroke-width="${2.2/k}" stroke-linejoin="miter" paint-order="stroke"/><path d="M7,22 V14 H17 V22 Z" fill="#fff"/><path d="M7,16.6 H17 M7,19.3 H17" stroke="#0C1931" stroke-width="1.4"/></g>`};
@@ -1188,7 +1187,7 @@ function map(k,o){const m=MAP[k],sc=o.sc||1,ox=o.ox||0,oy=o.oy||0,P=p=>[(p[0]-ox
  const [tx,ty]=P(m.truck),[sx,sy]=P(m.start),[ex,ey]=P(m.end),lw=(o.lw||4)/sc;
  const pins=o.pins===false?'':`<div class="pin gpin" data-cx="${sx}" style="left:${sx}px;top:${sy+(o.tz||26)/2+6}px"><span class="lm">Gate out</span><span class="data">${T.out}</span></div>
   <div class="pin npin" style="left:50%;top:12px;transform:translateX(-50%);padding:5px 8px"><span class="lm" style="display:inline;font-size:12px;line-height:16px;letter-spacing:0;text-transform:none">Now:</span> <span class="data" style="font-size:12px;line-height:16px">${T.now}</span></div>`;
- return `<div class="mapbox" style="width:${o.w}px;height:${o.h}px;${o.css||''}"><img src="${m.img}" alt="Map of the route to your site" style="left:${-ox*sc}px;top:${-oy*sc}px;width:${m.w*sc}px;height:${m.h*sc}px">
+ return `<div class="mapbox" style="width:${o.w}px;height:${o.h}px;${o.css||''}"><img src="${m.img}" alt="Map of the route to your site" loading="lazy" decoding="async" style="left:${-ox*sc}px;top:${-oy*sc}px;width:${m.w*sc}px;height:${m.h*sc}px">
  <svg width="${o.w}" height="${o.h}" data-ox="${ox}" data-oy="${oy}" data-sc="${sc}" data-ts="${o.ts||1}"><g transform="translate(${-ox*sc} ${-oy*sc}) scale(${sc})"><path class="lp" d="${m.left}" fill="none" stroke="#0C1931" stroke-width="${lw*.7}" stroke-dasharray="${lw*1.3} ${lw*1.1}" opacity=".75"/><path d="${m.done}" fill="none" stroke="#0C1931" stroke-width="${lw}" stroke-linejoin="round"/><path class="lp2" d="${m.left}" fill="none" stroke="#0C1931" stroke-width="${lw}" stroke-linejoin="round" stroke-dasharray="0 99999"/></g>
  ${tile(sx,sy,o.tz||26,'port')}
  ${whMark(ex,ey,o.wz||26)}<g transform="translate(${ex} ${ey-9*(o.wz||26)/24-1.5-(o.ss||24)/2}) scale(${(o.ss||24)/20.83}) translate(-41.385 -10.415)"><path fill="#E40028" d="M 41.385,20.83 L 40.675,17.9 C 39.875,14.589999999999998 37.285,11.95 33.974999999999994,11.149999999999999 L 30.964999999999996,10.419999999999998 L 33.684999999999995,9.769999999999998 C 37.19499999999999,8.939999999999998 39.894999999999996,6.209999999999997 40.73499999999999,2.6999999999999975 L 41.37499999999999,-2.6645352591003757e-15 L 42.01499999999999,2.6699999999999973 C 42.834999999999994,6.109999999999998 45.41499999999999,8.879999999999997 48.85499999999999,9.709999999999997 L 51.79499999999999,10.419999999999998 L 48.92499999999999,11.109999999999998 C 45.47499999999999,11.939999999999998 42.85499999999999,14.689999999999998 42.02499999999999,18.129999999999995 L 41.38499999999999,20.829999999999995 L 41.385,20.83"/></g>
@@ -1243,7 +1242,7 @@ const FSI={open:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 const fsb=on=>`<button type="button" class="fsb" data-fs="${on?1:0}" aria-label="${on?'Full-screen map':'Back to the trip details'}" title="${on?'Full-screen map':'Back to the trip details'}">${on?FSI.open:FSI.close}</button>`;
 const tpl={};
 tpl.phone=()=>`<div class="ui phone"><div class="screen"><div class="island"></div><div class="sbar"><span>${T.now}</span><span style="font-size:12px">▮▮▮</span></div>
- <div class="pmf" aria-hidden="true">${map('phone',{w:370,h:824,ox:25,oy:0,ss:20,sc:1.37,ts:.9,lw:3.2,sbx:84,tz:24,wz:26})}${fsb(0)}</div>
+ <div class="pmf" aria-hidden="true" inert>${map('phone',{w:370,h:824,ox:25,oy:0,ss:20,sc:1.37,ts:.9,lw:3.2,sbx:84,tz:24,wz:26})}${fsb(0)}</div>
  <div class="pbody">
   <div class="bk"><span class="lm" style="color:#0c1931">‹ Shipments</span></div>
   ${head()}
@@ -1292,7 +1291,7 @@ tpl.lap=()=>`<div class="ui lap"><div class="lapscr"><div class="nav"><img src="
   ${progress(392)}
  </div>
  <div class="mn">${map('lap',{w:740,h:706,ox:388,oy:40,sc:.95,ss:22,sbx:150,tz:28,wz:30})}${fsb(1)}</div>
- <div class="mf" aria-hidden="true">${map('lap',{w:1180,h:706,ox:16,oy:0,sc:1.01,ss:24,sbx:150,tz:30,wz:32})}${fsb(0)}</div>
+ <div class="mf" aria-hidden="true" inert>${map('lap',{w:1180,h:706,ox:16,oy:0,sc:1.01,ss:24,sbx:150,tz:30,wz:32})}${fsb(0)}</div>
  </div></div>`;
 R.querySelectorAll('[data-tpl]').forEach(el=>{el.innerHTML=tpl[el.dataset.tpl]()});
 /* gate-out label centred under the port, kept inside the map */
@@ -1327,7 +1326,7 @@ fit();addEventListener('resize',fit);document.fonts&&document.fonts.ready.then(f
   if(e>=1&&stage===0){stage=1;setTimeout(arrive,500)}}
  const loop=()=>{tick();if(stage<2)requestAnimationFrame(loop)};
  requestAnimationFrame(loop);setInterval(tick,1000);document.addEventListener('visibilitychange',tick)})();
-R.addEventListener('click',e=>{const f=e.target.closest('.fsb');if(f){const sc=f.closest('.lapscr,.screen'),on=f.dataset.fs==='1';sc.classList.toggle('fs',on);sc.querySelectorAll('.mf,.pmf').forEach(x=>x.setAttribute('aria-hidden',on?'false':'true'));sc.querySelectorAll('.mn,.pmap').forEach(x=>x.setAttribute('aria-hidden',on?'true':'false'));fit();const nx=sc.querySelector(on?'.mf .fsb,.pmf .fsb':'.mn .fsb,.pmap .fsb');nx&&nx.focus({preventScroll:true});return}
+R.addEventListener('click',e=>{const f=e.target.closest('.fsb');if(f){const sc=f.closest('.lapscr,.screen'),on=f.dataset.fs==='1';sc.classList.toggle('fs',on);sc.querySelectorAll('.mf,.pmf').forEach(x=>{x.setAttribute('aria-hidden',on?'false':'true');x.inert=!on});sc.querySelectorAll('.mn,.pmap').forEach(x=>{x.setAttribute('aria-hidden',on?'true':'false');x.inert=on});fit();const nx=sc.querySelector(on?'.mf .fsb,.pmf .fsb':'.mn .fsb,.pmap .fsb');nx&&nx.focus({preventScroll:true});return}
  const m=e.target.closest('.steps .more button');if(m){const u=m.closest('.steps'),on=u.classList.toggle('all');m.firstChild.textContent=on?'Fewer updates ':'All updates ';fit();return}
  const lb=e.target.closest('.logbtn');if(lb){const g=lb.nextElementSibling;g.hidden=!g.hidden;lb.firstChild.textContent=g.hidden?'All updates ':'Hide updates ';fit();return}
  const n=e.target.closest('.inf');if(n){n.parentNode.classList.toggle('on');return}

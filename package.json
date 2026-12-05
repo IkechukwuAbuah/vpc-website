@@ -6,9 +6,14 @@
   "description": "VirgoPoint Haulage website: a static multi-page site in site/.",
   "scripts": {
     "dev": "vite site --port 5173",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "serve": "node qa/serve.mjs",
+    "qa": "playwright test -c qa/playwright.qa.config.ts",
+    "qa:weigh": "node qa/weigh.mjs",
+    "assets:encode": "python3 tools/assets/encode.py"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.57.0",
     "vite": "^7.2.4"
   }

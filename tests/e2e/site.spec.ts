@@ -156,3 +156,51 @@ test('clearing the track box hides the old result', async ({ page }) => {
   await page.locator('#tf button[type=submit], #tf button').first().click();
   await expect(page.locator('#res')).toBeHidden();
 });
+
+for (const path of ['/watchtower.html', '/track.html?q=CMAU4829139']) {
+  test(`full-screen map opens and closes by mouse and keyboard on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const open = page.locator('button.fsb[data-fs="1"]:visible').first();
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    const back = page.locator('button.fsb[data-fs="0"]:visible').first();
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(page.locator('.fs')).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.fs')).toHaveCount(0);
+  });
+}
+
+for (const name of ['services-road', 'services-terminal', 'proof-of-delivery']) {
+  test(`${name}: the clip follows the layout when the screen size changes`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'one resize covers it');
+    await page.goto(`/${name}.html`);
+    await page.waitForLoadState('load');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shown = page.locator('video:visible').first();
+    await expect(shown).toHaveAttribute('src', /media\//);
+    await expect.poll(() => shown.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0);
+    // Only the shown cut downloads: the laptop cut stays loaded but nothing else.
+    const loaded = await page.locator('video[src]').count();
+    expect(loaded).toBeLessThanOrEqual(2);
+  });
+}
+
+test('measurement: events queue locally, carry no personal data, and never load analytics off vpc.com.ng', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (/_vercel|insights/.test(r.url())) outside.push(r.url()); });
+  await page.goto('/track.html');
+  await page.fill('#q1', 'CMAU4829139');
+  await page.locator('#tf button[type=submit], #tf button').first().click();
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = 'tel:+2349096673176'; document.body.append(a); a.click(); });
+  const events = await page.evaluate(() => (window as any).vaq.map((a: any[]) => a[1]));
+  const names = events.map((e: any) => e.name);
+  expect(names).toContain('Track searched');
+  expect(names).toContain('Contact tap');
+  expect(JSON.stringify(events)).not.toContain('CMAU4829139');
+  expect(outside).toEqual([]);
+});
