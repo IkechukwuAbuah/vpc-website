@@ -1,5 +1,5 @@
 /* Site measurement: a few named events, script errors, and (once switched on) Vercel Web Analytics and
- * Speed Insights. Nothing personal is ever sent: no names, numbers or message text, only which action
+ * Speed Insights. Vercel records the page with each event, so data carries at most 2 fields (the Pro limit). Nothing personal is ever sent: no names, numbers or message text, only which action
  * happened and where. Off until the two script paths below are filled in (Vercel project > Analytics /
  * Speed Insights > Enable shows them) and the page runs on vpc.com.ng. Until then events wait in window.vaq.
  *
@@ -16,15 +16,14 @@
   if (live && ANALYTICS_SRC) load(ANALYTICS_SRC);
   if (live && SPEED_SRC) load(SPEED_SRC);
 
-  const page = location.pathname.replace(/^\/|\.html$/g, '') || 'index';
-  const track = (name, data = {}) => { try { window.va('event', { name, data: { page, ...data } }); } catch (e) { /* never break the page */ } };
+  const track = (name, data = {}) => { try { window.va('event', { name, data }); } catch (e) { /* never break the page */ } };
   window.vphTrack = track;
 
   // Script errors, at most 5 per visit, trimmed (no stack, no user data).
   let errors = 0;
   addEventListener('error', (e) => {
     if (errors++ >= 5 || !e.message) return;
-    track('Script error', { message: String(e.message).slice(0, 120), file: String(e.filename || '').split('/').pop().slice(0, 60), line: e.lineno || 0 });
+    track('Script error', { message: String(e.message).slice(0, 120), at: `${String(e.filename || '').split('/').pop().slice(0, 60)}:${e.lineno || 0}` });
   });
 
   // Contact taps: WhatsApp, phone, email links anywhere on the page.
