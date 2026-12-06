@@ -1027,7 +1027,9 @@ vxWA(lines.join('\n'));var o=f.querySelector('.ok2');if(o){o.hidden=false;}});})
     const tracking = new URL(form.action);
     if (reference) {
       try {
-        sessionStorage.setItem('vph.track.reference', reference);
+        const token = crypto.randomUUID();
+        sessionStorage.setItem('vph.track.reference', JSON.stringify({ token, reference, expires: Date.now() + 120000 }));
+        tracking.hash = 'lookup=' + token;
       } catch {
         tracking.hash = 'q=' + encodeURIComponent(reference);
       }
