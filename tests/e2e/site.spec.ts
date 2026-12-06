@@ -204,3 +204,25 @@ test('measurement: events queue locally, carry no personal data, and never load 
   expect(JSON.stringify(events)).not.toContain('CMAU4829139');
   expect(outside).toEqual([]);
 });
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('every shown scene still has its still image', async ({ page }) => {
+    for (const name of ['index', 'services-road', 'services-terminal', 'proof-of-delivery', 'watchtower']) {
+      await page.goto(`/${name}.html`);
+      const blank = await page.evaluate(() => [...document.querySelectorAll('video[data-poster]')]
+        .filter((v) => (v as HTMLElement).offsetParent !== null)
+        .filter((v) => !getComputedStyle(v).backgroundImage.includes((v as HTMLVideoElement).dataset.poster!))
+        .map((v) => (v as HTMLVideoElement).dataset.poster));
+      expect(blank, name).toEqual([]);
+    }
+  });
+});
+
+test('rotating headlines keep one fixed name for screen readers', async ({ page }) => {
+  for (const name of ['services-road', 'services-terminal']) {
+    await page.goto(`/${name}.html`);
+    const h1 = page.locator('h1:visible').first();
+    await expect(h1).toHaveAttribute('aria-label', /^Know when it's /);
+  }
+});
