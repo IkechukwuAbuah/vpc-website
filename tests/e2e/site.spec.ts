@@ -298,3 +298,16 @@ test('shipment scene loops stop and do not load another cut when reduced motion 
     await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /-phone-v\d+\..*mp4$/);
   }
 });
+
+test('opening Track without a matching token cannot reuse an abandoned search', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.evaluate(() => {
+    sessionStorage.setItem('vph.track.reference', JSON.stringify({
+      token: 'pending', reference: 'ABANDONED-SEARCH', expires: Date.now() + 120000,
+    }));
+  });
+  await page.goto('/track.html#lookup=unmatched');
+  await expect(page.locator('#q1')).toHaveValue('');
+  await expect(page.locator('#res')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('vph.track.reference'))).toBeNull();
+});
