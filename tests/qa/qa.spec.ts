@@ -178,7 +178,9 @@ const assetOrigins = new Set(['https://vpc.com.ng', 'https://www.vpc.com.ng']);
 const assetRefs = /(?:["']|url\(\s*)([^"'`()\s]+\.(?:mp4|webm|avif|webp|jpe?g|png|svg|woff2?|css|js))(?:[?#][^"'`()\s]*)?(?=["',)\s])/gi;
 
 function localAssets(source: string): string[] {
-  return [...readFileSync(`site/${source}`, 'utf8').matchAll(assetRefs)].flatMap(([, raw]) => {
+  const text = readFileSync(`site/${source}`, 'utf8');
+  const code = source.endsWith('.js') ? text.replace(/^\s*\/\*[\s\S]*?\*\//, '') : text;
+  return [...code.matchAll(assetRefs)].flatMap(([, raw]) => {
     // Classic scripts use paths relative to the page, while CSS uses the stylesheet location.
     const url = new URL(raw, `https://vpc.com.ng/${source.endsWith('.js') ? '' : source}`);
     return assetOrigins.has(url.origin) && !hostAssets.has(url.pathname) ? [decodeURIComponent(url.pathname)] : [];

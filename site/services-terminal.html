@@ -966,7 +966,8 @@ a{color:inherit}
   var vids=[].slice.call(document.querySelectorAll('video.mv')), st=document.getElementById('st');
   if(!vids.length) return;
   var words=[].slice.call(document.querySelectorAll('.tx h1 .bl3>span'));
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var motion=matchMedia('(prefers-reduced-motion: reduce)'), reduce=motion.matches;
+  function quiet(){return window.vphClips?.quiet() ?? motion.matches;}
   var W={ready:'ready',loading:'loading',loaded:'loaded'}, NM={ready:'Ready',loading:'Loading',loaded:'Loaded'};
   var LIFT=0.55, SET=5.45;            /* seconds: the box starts down at 8% and sits on the truck at 78% of the 7 s clip */
   /* K 24 Nov 14:05 + 14:08 ("yes": the card waits until the box is on the truck and skips Loading): the scene moves,
@@ -1002,9 +1003,9 @@ a{color:inherit}
     if(window.__ev3Phase) window.__ev3Phase(p,soft);
     st.textContent=(running?'Loop · ':'')+NM[p];
   }
-  function src(){vids.forEach(function(v){if(!v.getAttribute('src')&&v.offsetParent!==null){v.src=(window.vphClips?window.vphClips.pick(v):v.dataset.src); v.load();}});}
+  function src(){if(quiet()) return; vids.forEach(function(v){if(!v.getAttribute('src')&&v.offsetParent!==null){v.src=(window.vphClips?window.vphClips.pick(v):v.dataset.src); v.load();}});}
   function seek0(){vids.forEach(function(v){v.pause(); try{v.currentTime=0;}catch(e){}});}
-  function playAll(){resetting=false; vids.forEach(function(v){if(v.offsetParent!==null) v.play().catch(function(){});});}
+  function playAll(){if(quiet()){still();return;} resetting=false; vids.forEach(function(v){if(v.offsetParent!==null) v.play().catch(function(){});});}
   function clear(){clearTimeout(timer); timer=null;}
   function startReady(){                 /* box held up, panel says ready, then the reach stacker moves */
     clear(); resetting=true; seek0(); vids.forEach(function(v){v.classList.remove('fd3');}); phase('ready',true);
@@ -1022,7 +1023,7 @@ a{color:inherit}
       timer=setTimeout(startReady,reduce?0:DISSOLVE);
     },HOLD_LOADED);
   });});
-  function loop(){running=true; src(); startReady();}
+  function loop(){if(quiet()){still();return;} running=true; src(); startReady();}
   function still(){
     running=false; clear(); resetting=false;
     vids.forEach(function(v){v.pause(); v.removeAttribute('autoplay'); v.removeAttribute('src'); if(v.offsetParent!==null) v.poster=v.dataset.poster; v.load(); v.classList.remove('fd3');});
@@ -1035,9 +1036,19 @@ a{color:inherit}
   /* the layout can swap cuts (rotate, resize): give the shown cut its still, load its clip, and follow it */
   addEventListener('resize',function(){var m=vids.filter(function(v){return v.offsetParent!==null;})[0]; if(!m||m===master) return;
     master.pause(); master=m; vids.forEach(function(v){if(v.offsetParent!==null&&!v.getAttribute('poster')) v.poster=v.dataset.poster;});
+    if(quiet()){if(running)still();return;}
     if(running){src(); startReady();}});
-  function go(){ if(window.vphClips&&window.vphClips.quiet()) still(); else loop(); }
-  if(reduce) still(); else if(document.readyState==='complete') go(); else addEventListener('load',go,{once:true});
+  function syncPreference(){
+    reduce=motion.matches;
+    if(quiet()){still();return;}
+    if(!running)loop();
+  }
+  function start(){
+    if(window.vphClips)window.vphClips.onPreferenceChange(syncPreference);
+    else motion.addEventListener('change',syncPreference);
+    syncPreference();
+  }
+  if(document.readyState==='complete') start(); else addEventListener('load',start,{once:true});
 })();
 
 

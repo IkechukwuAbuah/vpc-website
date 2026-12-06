@@ -27,6 +27,7 @@ Needs ffmpeg with libsvtav1, libaom-av1, libx264 and libwebp.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import json
 import re
 import subprocess
@@ -123,16 +124,26 @@ def main() -> None:
         if args.dry_run:
             print("\nDry run passed")
             return
+        # Versioned media URLs are cached as immutable. Check the whole release before publishing any file.
+        files = list(out_dir.iterdir())
+        conflicts = [
+            file.name for file in files
+            if (publish_dir / file.name).exists() and not filecmp.cmp(file, publish_dir / file.name, shallow=False)
+        ]
+        if not args.stills_only:
+            for cut, entries in report["cuts"].items():
+                av1 = entries.get("av1", {})
+                if (args.only is None or cut == args.only) and av1.get("dropped"):
+                    if (publish_dir / av1["file"]).exists():
+                        conflicts.append(av1["file"])
+        if conflicts:
+            sys.exit(f"Use a new scene version for changed immutable media: {', '.join(sorted(conflicts))}")
         (out_dir / report_name).write_text(json.dumps(report, indent=2))
         publish_dir.mkdir(exist_ok=True)
-        for file in out_dir.iterdir():
-            if file.name != report_name:
-                file.replace(publish_dir / file.name)
-        if not args.stills_only:
-            for cut, files in report["cuts"].items():
-                av1 = files.get("av1", {})
-                if (args.only is None or cut == args.only) and av1.get("dropped"):
-                    (publish_dir / av1["file"]).unlink(missing_ok=True)
+        for file in files:
+            dest = publish_dir / file.name
+            if not dest.exists():
+                file.replace(dest)
         (out_dir / report_name).replace(report_file)
     print(f"\nwrote {publish_dir}")
 

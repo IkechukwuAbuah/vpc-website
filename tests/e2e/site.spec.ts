@@ -271,3 +271,30 @@ test.describe('WhatsApp forms without JavaScript', () => {
     }
   });
 });
+
+test('homepage transfers a tracking number without putting it in a request URL', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (request) => urls.push(request.url()));
+  await page.goto('/index.html');
+  await page.locator('#q0').fill('TRACK-CLIENT-ONLY');
+  await page.locator('form.job button').click();
+  await expect(page.locator('#rq')).toHaveText('TRACK-CLIENT-ONLY');
+  expect(page.url()).not.toContain('TRACK-CLIENT-ONLY');
+  expect(urls.some((url) => url.includes('TRACK-CLIENT-ONLY'))).toBe(false);
+  expect(await page.evaluate(() => sessionStorage.getItem('vph.track.reference'))).toBeNull();
+});
+
+test('shipment scene loops stop and do not load another cut when reduced motion is enabled', async ({ page }) => {
+  for (const path of ['/services-road.html', '/services-terminal.html', '/proof-of-delivery.html']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(path);
+    await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /\.mp4$/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('video.mv[src]')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('video.mv[src]')).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /-phone-v\d+\..*mp4$/);
+  }
+});

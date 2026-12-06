@@ -24,7 +24,11 @@
       .then((r) => { av1 = r.supported && r.smooth && r.powerEfficient; }).catch(() => {});
   }
   const pick = (v) => (av1 && v.dataset.av1) || v.dataset.src;
-  window.vphClips = { quiet, pick };
+  const onPreferenceChange = (listener) => {
+    motion.addEventListener('change', listener);
+    conn.addEventListener?.('change', listener);
+  };
+  window.vphClips = { quiet, pick, onPreferenceChange };
 
   const stills = new IntersectionObserver((entries) => {
     for (const { target: v, isIntersecting } of entries) {
@@ -59,8 +63,7 @@
         v.load();
       });
     };
-    motion.addEventListener('change', sync);
-    conn.addEventListener?.('change', sync);
+    onPreferenceChange(sync);
     sync();
   };
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
