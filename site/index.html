@@ -1000,20 +1000,22 @@ var chips=[].slice.call(f.querySelectorAll('.chip[aria-pressed="true"]')).map(fu
 vxWA(lines.join('\n'));var o=f.querySelector('.ok2');if(o){o.hidden=false;}});});})();</script><script>
 (() => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const layout = matchMedia('(max-width: 899px)');
   const clips = document.querySelectorAll('video[data-home-clip]');
   const sync = () => {
     clips.forEach(clip => {
-      if (motion.matches) {
+      if (motion.matches || clip.getClientRects().length === 0) {
         if (!clip.hasAttribute('src')) return;
         clip.pause();
         clip.removeAttribute('src');
         clip.load();
-      } else {
+      } else if (!clip.hasAttribute('src')) {
         clip.src = clip.dataset.homeClip;
       }
     });
   };
   motion.addEventListener('change', sync);
+  layout.addEventListener('change', sync);
   sync();
 })();
 </script></body></html>

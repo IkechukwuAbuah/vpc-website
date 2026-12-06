@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Track a shipment · VirgoPoint Haulage</title><meta name="description" content="Check the status of your shipment, BL or container with VirgoPoint Haulage."><link rel="icon" href="img/haulage-emblem-navy.svg" type="image/svg+xml">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Track a shipment · VirgoPoint Haulage</title><meta name="description" content="Check the status of your shipment, BL or container with VirgoPoint Haulage."><link rel="icon" href="img/haulage-emblem-navy.svg" type="image/svg+xml">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -875,7 +875,7 @@ a{color:inherit}
 .qb{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:-1px}
 .qb>div{background:#fff;padding:24px;display:flex;flex-direction:column;gap:10px}
 .qb b{font-size:18px;letter-spacing:-.01em}.qb p{margin:0;color:var(--ink-muted);font-size:15px;line-height:22px}
-.trf{display:flex;gap:8px}.trf input{flex:1;min-width:0;height:44px;border:1px solid #D5DAE3;padding:0 12px;font:500 15px 'Manrope',sans-serif;color:var(--ink);border-radius:0}
+.trf{display:flex;gap:8px}.trf input{flex:1;min-width:0;background:#fff;height:44px;border:1px solid #D5DAE3;padding:0 12px;font:500 15px 'Manrope',sans-serif;color:var(--ink);border-radius:0}
 .trf input:focus{outline:2px solid var(--indigo);outline-offset:2px}
 .num{font:500 15px/1.4 'DM Mono',monospace;color:var(--ink);user-select:all}
 /* one trip */
@@ -1243,7 +1243,7 @@ const FSI={open:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 const fsb=on=>`<button type="button" class="fsb" data-fs="${on?1:0}" aria-label="${on?'Full-screen map':'Back to the trip details'}" title="${on?'Full-screen map':'Back to the trip details'}">${on?FSI.open:FSI.close}</button>`;
 const tpl={};
 tpl.phone=()=>`<div class="ui phone"><div class="screen"><div class="island"></div><div class="sbar"><span>${T.now}</span><span style="font-size:12px">Example trip</span></div>
- <div class="pmf" aria-hidden="true">${map('phone',{w:370,h:824,ox:25,oy:0,ss:20,sc:1.37,ts:.9,lw:3.2,sbx:84,tz:24,wz:26})}${fsb(0)}</div>
+ <div class="pmf" aria-hidden="true" inert>${map('phone',{w:370,h:824,ox:25,oy:0,ss:20,sc:1.37,ts:.9,lw:3.2,sbx:84,tz:24,wz:26})}${fsb(0)}</div>
  <div class="pbody">
   <div class="bk"><span class="lm" style="color:#0c1931">‹ Shipments</span></div>
   ${head()}
@@ -1292,7 +1292,7 @@ tpl.lap=()=>`<div class="ui lap"><div class="lapscr"><div class="nav"><img src="
   ${progress(392)}
  </div>
  <div class="mn">${map('lap',{w:740,h:706,ox:388,oy:40,sc:.95,ss:22,sbx:150,tz:28,wz:30})}${fsb(1)}</div>
- <div class="mf" aria-hidden="true">${map('lap',{w:1180,h:706,ox:16,oy:0,sc:1.01,ss:24,sbx:150,tz:30,wz:32})}${fsb(0)}</div>
+ <div class="mf" aria-hidden="true" inert>${map('lap',{w:1180,h:706,ox:16,oy:0,sc:1.01,ss:24,sbx:150,tz:30,wz:32})}${fsb(0)}</div>
  </div></div>`;
 R.querySelectorAll('[data-tpl]').forEach(el=>{el.innerHTML=tpl[el.dataset.tpl]()});
 /* gate-out label centred under the port, kept inside the map */
@@ -1346,7 +1346,7 @@ fit();addEventListener('resize',fit);document.fonts&&document.fonts.ready.then(f
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();wake()}});
  tick();
 })();
-R.addEventListener('click',e=>{const f=e.target.closest('.fsb');if(f){const sc=f.closest('.lapscr,.screen'),on=f.dataset.fs==='1';sc.classList.toggle('fs',on);sc.querySelectorAll('.mf,.pmf').forEach(x=>x.setAttribute('aria-hidden',on?'false':'true'));sc.querySelectorAll('.mn,.pmap').forEach(x=>x.setAttribute('aria-hidden',on?'true':'false'));fit();const nx=sc.querySelector(on?'.mf .fsb,.pmf .fsb':'.mn .fsb,.pmap .fsb');nx&&nx.focus({preventScroll:true});return}
+R.addEventListener('click',e=>{const f=e.target.closest('.fsb');if(f){const sc=f.closest('.lapscr,.screen'),on=f.dataset.fs==='1';sc.classList.toggle('fs',on);sc.querySelectorAll('.mf,.pmf').forEach(x=>{x.setAttribute('aria-hidden',on?'false':'true');x.inert=!on});sc.querySelectorAll('.mn,.pmap').forEach(x=>{x.setAttribute('aria-hidden',on?'true':'false');x.inert=on});fit();const nx=sc.querySelector(on?'.mf .fsb,.pmf .fsb':'.mn .fsb,.pmap .fsb');nx&&nx.focus({preventScroll:true});return}
  const m=e.target.closest('.steps .more button');if(m){const u=m.closest('.steps'),on=u.classList.toggle('all');m.firstChild.textContent=on?'Fewer updates ':'All updates ';fit();return}
  const lb=e.target.closest('.logbtn');if(lb){const g=lb.nextElementSibling;g.hidden=!g.hidden;lb.firstChild.textContent=g.hidden?'All updates ':'Hide updates ';fit();return}
  const n=e.target.closest('.inf');if(n){n.parentNode.classList.toggle('on');return}
