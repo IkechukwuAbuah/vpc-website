@@ -11,7 +11,12 @@
 
   if (live) {
     // The tracking page accepts shipment references in its URL.
-    const redactUrl = (event) => ({ ...event, url: event.url.split(/[?#]/, 1)[0] });
+    const withoutParams = (url) => url.split(/[?#]/, 1)[0];
+    const redactUrl = (event) => ({
+      ...event,
+      url: withoutParams(event.url),
+      ...(typeof event.referrer === 'string' ? { referrer: withoutParams(event.referrer) } : {}),
+    });
     window.va('beforeSend', redactUrl);
     window.si('beforeSend', redactUrl);
 
@@ -58,9 +63,13 @@
   // Clips: which codec plays, and how many visitors keep the still (reduced motion, Save-Data, 2G).
   const played = new WeakSet();
   document.addEventListener('playing', (e) => {
-    const v = e.target; if (!v.matches?.('video[data-src]') || played.has(v)) return; played.add(v);
-    const src = v.currentSrc || '';
-    track('Clip played', { scene: (src.match(/media\/([^/]+)\//) || [])[1] || '', codec: /\.av1\./.test(src) ? 'av1' : 'h264' });
+    const v = e.target;
+    if (!v.matches?.('video[data-src],video[data-home-clip]') || played.has(v)) return;
+    const src = v.currentSrc;
+    const scene = src.match(/\/media\/([^/]+)\//)?.[1] || src.match(/\/([^/]+)-(?:laptop|phone)\.mp4$/)?.[1];
+    if (!scene) return;
+    played.add(v);
+    track('Clip played', { scene, codec: /\.av1\./.test(src) ? 'av1' : 'h264' });
   }, true);
 
   addEventListener('DOMContentLoaded', () => {
@@ -69,9 +78,10 @@
       const send = window.vxWA;
       window.vxWA = (text) => { track('WhatsApp hand-off'); return send(text); };
     }
-    if (document.querySelector('video[data-src]') && window.vphClips && window.vphClips.quiet()) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.querySelector('video[data-src],video[data-home-clip]') && (window.vphClips?.quiet() ?? reduced)) {
       const c = navigator.connection || {};
-      const why = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced-motion' : c.saveData ? 'save-data' : 'slow-network';
+      const why = reduced ? 'reduced-motion' : c.saveData ? 'save-data' : 'slow-network';
       track('Clips off', { why });
     }
   }, { once: true });

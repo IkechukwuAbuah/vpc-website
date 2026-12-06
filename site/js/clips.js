@@ -12,7 +12,8 @@
  */
 (() => {
   const conn = navigator.connection || {};
-  const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet = () => motion.matches
     || !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
   // AV1 only where the device decodes it smoothly in hardware; a phone that can only decode it in software
   // (many mid-range Androids) gets H.264, which it plays without stutter. Until the answer is in: H.264.
@@ -32,9 +33,8 @@
   }, { rootMargin: '50% 0px' });
   const watchStills = () => document.querySelectorAll('video[data-poster]').forEach((v) => stills.observe(v));
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watchStills, { once: true }); else watchStills();
-  if (quiet()) return;
-
   const seen = new IntersectionObserver((entries) => {
+    if (quiet()) return;
     for (const { target: v, isIntersecting } of entries) {
       if (isIntersecting) {
         if (!v.getAttribute('src')) { v.src = pick(v); v.load(); }
@@ -44,6 +44,24 @@
       }
     }
   }, { rootMargin: '150px 0px' });
-  const start = () => document.querySelectorAll('video[data-clip]').forEach((v) => seen.observe(v));
+  const start = () => {
+    const clips = document.querySelectorAll('video[data-clip]');
+    const sync = () => {
+      if (!quiet()) {
+        clips.forEach((v) => seen.observe(v));
+        return;
+      }
+      seen.disconnect();
+      clips.forEach((v) => {
+        if (!v.hasAttribute('src')) return;
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      });
+    };
+    motion.addEventListener('change', sync);
+    conn.addEventListener?.('change', sync);
+    sync();
+  };
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
 })();

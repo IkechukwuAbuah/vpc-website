@@ -237,3 +237,37 @@ test('rotating headlines keep one fixed name for screen readers', async ({ page 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
 });
+
+test('homepage stops its clips when reduced motion is enabled and resumes afterward', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/index.html');
+  const hero = page.locator('video[data-clip]:visible').first();
+  await expect(hero).toHaveAttribute('src', /\.mp4$/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('video[data-clip][src]')).toHaveCount(0);
+  await page.locator('video[data-clip]:visible').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('video[data-clip][src]')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('video[data-clip]:visible').last()).toHaveAttribute('src', /\.mp4$/);
+});
+
+test('tracking references are absent from same-origin referrers', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const script = page.waitForRequest((request) => request.url().endsWith('/js/measure.js'));
+  await page.goto('/track.html?q=REFERENCE-FOR-QA');
+  await expect(page.locator('#rq')).toHaveText('REFERENCE-FOR-QA');
+  const request = await script;
+  expect(await request.headerValue('referer')).toBe(new URL(request.url()).origin + '/');
+  await expect(page.locator('#q1')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});
+
+test.describe('WhatsApp forms without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('transporter registration and early access offer a direct WhatsApp link', async ({ page }) => {
+    for (const path of ['/carriers.html', '/watchtower.html']) {
+      await page.goto(path);
+      await expect(page.locator('form[data-wa]')).toBeHidden();
+      await expect(page.getByRole('link', { name: /Contact us on WhatsApp to/ })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    }
+  });
+});

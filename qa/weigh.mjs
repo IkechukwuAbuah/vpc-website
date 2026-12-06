@@ -54,7 +54,12 @@ for (const name of only) {
     // Snapshot inside the load event itself, before clips.js starts any clip.
     let first = 0;
     cdp.once('Page.loadEventFired', () => { first = at(); });
-    await page.goto(`${base}/${name}.html`, { waitUntil: 'load' });
+    const url = `${base}/${name}.html`;
+    const response = await page.goto(url, { waitUntil: 'load' });
+    if (!response?.ok()) {
+      await browser.close();
+      throw new Error(`Could not measure ${url}: HTTP ${response?.status() ?? 'no response'}`);
+    }
     await page.waitForTimeout(2500);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += opts.viewport.height * 0.8) {
