@@ -143,16 +143,28 @@ test('quote flags an unpicked date and keeps flags after a re-render', async ({ 
   expect(opened.length).toBe(0);
 });
 
-test('a TDO file name is shown as text, not markup', async ({ page }) => {
+test('quote explains how to attach a TDO in the receiving app', async ({ page }) => {
   await page.goto('/quote.html');
-  await page.locator('input[data-tdo]').first().setInputFiles({ name: 'a<b>c.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
-  await expect(page.locator('.file b').first()).toHaveText('a<b>c.pdf');
+  await expect(page.getByText(/attach it in WhatsApp or email/)).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
 });
 
-test('clearing the track box hides the old result', async ({ page }) => {
+test('editing or clearing the track box hides the old result immediately', async ({ page }) => {
   await page.goto('/track.html?q=CMAU4829139');
   await expect(page.locator('#res')).toBeVisible();
-  await page.fill('#q1', '');
-  await page.locator('#tf button[type=submit], #tf button').first().click();
+  await page.fill('#q1', 'NEW123');
   await expect(page.locator('#res')).toBeHidden();
+  await page.locator('#tf button').click();
+  await expect(page.locator('#rwa')).toHaveAttribute('href', /NEW123/);
+  await page.fill('#q1', '');
+  await expect(page.locator('#res')).toBeHidden();
+});
+
+test('homepage respects reduced motion before requesting any clip', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => { if (request.url().endsWith('.mp4')) requests.push(request.url()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/index.html', { waitUntil: 'load' });
+  expect(requests).toEqual([]);
+  await expect(page.locator('video[poster][src]')).toHaveCount(0);
 });
