@@ -1,0 +1,213 @@
+{
+  "mastersDir": "masters",
+  "defaults": {
+    "fps": 25,
+    "ssimFloor": 0.95,
+    "budgetsKB": {
+      "still": 45,
+      "clip": 200
+    },
+    "ssimTarget": {
+      "still": 0.99,
+      "clip": 0.99
+    },
+    "look": "look-v1"
+  },
+  "scenes": [
+    {
+      "id": "chain",
+      "version": 1,
+      "pages": [
+        "index#hero"
+      ],
+      "role": "hero",
+      "seconds": 7,
+      "loop": true,
+      "alt": "The whole trip as a technical model, from the port to the customer's site",
+      "budgetsKB": {
+        "clip": 300
+      },
+      "cuts": {
+        "phone": {
+          "width": 780,
+          "height": 860
+        },
+        "laptop": {
+          "width": 960,
+          "height": 802,
+          "budgetsKB": {
+            "clip": 350
+          }
+        }
+      },
+      "stillAt": 0
+    },
+    {
+      "id": "terminal",
+      "version": 1,
+      "pages": [
+        "index#one-trip",
+        "services-terminal#hero"
+      ],
+      "role": "hero",
+      "seconds": 7,
+      "alt": "The container yard as a technical model: a reach stacker lowers the indigo container onto the truck we follow",
+      "cuts": {
+        "phone": {
+          "width": 780,
+          "height": 860
+        },
+        "laptop": {
+          "width": 960,
+          "height": 802
+        }
+      },
+      "stillAt": 0,
+      "budgetsKB": {}
+    },
+    {
+      "id": "gate",
+      "version": 1,
+      "pages": [
+        "index#one-trip"
+      ],
+      "role": "section",
+      "seconds": 8.6,
+      "alt": "The terminal gate: the truck with the indigo container leaves for the road",
+      "cuts": {
+        "laptop": {
+          "width": 960,
+          "height": 802
+        }
+      },
+      "stillAt": 0,
+      "budgetsKB": {
+        "clip": 150
+      }
+    },
+    {
+      "id": "road",
+      "version": 1,
+      "pages": [
+        "index#one-trip",
+        "services-road#hero"
+      ],
+      "role": "hero",
+      "seconds": 8.6,
+      "alt": "The expressway as a technical model: the truck with the indigo container crosses the frame round the customer's site and slows",
+      "cuts": {
+        "phone": {
+          "width": 780,
+          "height": 860
+        },
+        "laptop": {
+          "width": 960,
+          "height": 802
+        }
+      },
+      "stillAt": 0,
+      "budgetsKB": {}
+    },
+    {
+      "id": "door",
+      "version": 1,
+      "pages": [
+        "index#one-trip",
+        "proof-of-delivery#hero"
+      ],
+      "role": "hero",
+      "seconds": 10,
+      "alt": "Bay 4: a forklift draws the last pallet out of the indigo container and sets it down",
+      "cuts": {
+        "phone": {
+          "width": 780,
+          "height": 860
+        },
+        "laptop": {
+          "width": 960,
+          "height": 802
+        }
+      },
+      "stillAt": 0,
+      "budgetsKB": {}
+    },
+    {
+      "id": "trip-whole",
+      "version": 1,
+      "pages": [
+        "watchtower#hero"
+      ],
+      "role": "hero",
+      "alt": "The whole trip from port to door on a map of Lagos",
+      "note": "Current still shows gantry cranes: must be re-rendered before launch.",
+      "cuts": {
+        "laptop": {
+          "width": 2400,
+          "height": 1500,
+          "stillOnly": true,
+          "budgetsKB": {
+            "still": 95
+          }
+        }
+      },
+      "ssimTarget": {
+        "still": 0.996
+      }
+    },
+    {
+      "id": "map-lagos",
+      "version": 1,
+      "pages": [
+        "track#result",
+        "watchtower#track"
+      ],
+      "role": "section",
+      "alt": "Map of Lagos with the route from the port",
+      "cuts": {
+        "phone": {
+          "width": 780,
+          "height": 1200,
+          "stillOnly": true,
+          "budgetsKB": {
+            "still": 70
+          }
+        },
+        "laptop": {
+          "width": 2400,
+          "height": 1400,
+          "stillOnly": true,
+          "budgetsKB": {
+            "still": 80
+          }
+        }
+      },
+      "ssimTarget": {
+        "still": 0.996
+      },
+      "deband": false
+    },
+    {
+      "id": "map-quote",
+      "version": 1,
+      "pages": [
+        "quote#pin"
+      ],
+      "role": "section",
+      "alt": "Map of Lagos for placing the pickup and delivery points",
+      "cuts": {
+        "laptop": {
+          "width": 1020,
+          "height": 900,
+          "stillOnly": true,
+          "budgetsKB": {
+            "still": 60
+          }
+        }
+      },
+      "ssimTarget": {
+        "still": 0.996
+      },
+      "deband": false
+    }
+  ]
+}

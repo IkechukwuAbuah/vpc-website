@@ -160,11 +160,154 @@ test('editing or clearing the track box hides the old result immediately', async
   await expect(page.locator('#res')).toBeHidden();
 });
 
-test('homepage respects reduced motion before requesting any clip', async ({ page }) => {
-  const requests: string[] = [];
-  page.on('request', (request) => { if (request.url().endsWith('.mp4')) requests.push(request.url()); });
+for (const path of ['/watchtower.html', '/track.html?q=CMAU4829139']) {
+  test(`full-screen map opens and closes by mouse and keyboard on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const open = page.locator('button.fsb[data-fs="1"]:visible').first();
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    const back = page.locator('button.fsb[data-fs="0"]:visible').first();
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(page.locator('.fs')).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.fs')).toHaveCount(0);
+  });
+}
+
+for (const name of ['services-road', 'services-terminal', 'proof-of-delivery']) {
+  test(`${name}: the clip follows the layout when the screen size changes`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'one resize covers it');
+    await page.goto(`/${name}.html`);
+    await page.waitForLoadState('load');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shown = page.locator('video:visible').first();
+    await expect(shown).toHaveAttribute('src', /media\//);
+    await expect.poll(() => shown.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0);
+    // Only the shown cut downloads: the laptop cut stays loaded but nothing else.
+    const loaded = await page.locator('video[src]').count();
+    expect(loaded).toBeLessThanOrEqual(2);
+  });
+}
+
+test('measurement: events queue locally, carry no personal data, and never load analytics off vpc.com.ng', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (/_vercel|insights/.test(r.url())) outside.push(r.url()); });
+  await page.goto('/track.html');
+  await page.fill('#q1', 'CMAU4829139');
+  await page.locator('#tf button[type=submit], #tf button').first().click();
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = 'tel:+2349096673176'; document.body.append(a); a.click(); });
+  const events = await page.evaluate(() => (window as any).vaq.map((a: any[]) => a[1]));
+  const names = events.map((e: any) => e.name);
+  expect(names).toContain('Track searched');
+  expect(names).toContain('Contact tap');
+  expect(JSON.stringify(events)).not.toContain('CMAU4829139');
+  expect(outside).toEqual([]);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('every shown scene still has its still image', async ({ page }) => {
+    for (const name of ['index', 'services-road', 'services-terminal', 'proof-of-delivery', 'watchtower']) {
+      await page.goto(`/${name}.html`);
+      const blank = await page.evaluate(() => [...document.querySelectorAll('video[data-poster]')]
+        .filter((v) => (v as HTMLElement).offsetParent !== null)
+        .filter((v) => !getComputedStyle(v).backgroundImage.includes((v as HTMLVideoElement).dataset.poster!))
+        .map((v) => (v as HTMLVideoElement).dataset.poster));
+      expect(blank, name).toEqual([]);
+    }
+  });
+});
+
+test('rotating headlines keep one fixed name for screen readers', async ({ page }) => {
+  for (const [name, label, initialText] of [
+    ['services-road', "Know when it's en route and when it's close.", "Know when it's en route."],
+    ['services-terminal', "Know when it's ready and when it's loaded.", "Know when it's ready."],
+  ]) {
+    await page.goto(`/${name}.html`);
+    const h1 = page.locator('h1:visible').first();
+    await expect(h1).toHaveAccessibleName(label);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(h1).toHaveText(initialText);
+    await expect(h1).toHaveAccessibleName(label);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  }
+});
+
+test('homepage stops its clips when reduced motion is enabled and resumes afterward', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/index.html');
+  const hero = page.locator('video[data-clip]:visible').first();
+  await expect(hero).toHaveAttribute('src', /\.mp4$/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/index.html', { waitUntil: 'load' });
-  expect(requests).toEqual([]);
-  await expect(page.locator('video[poster][src]')).toHaveCount(0);
+  await expect(page.locator('video[data-clip][src]')).toHaveCount(0);
+  await page.locator('video[data-clip]:visible').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('video[data-clip][src]')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('video[data-clip]:visible').last()).toHaveAttribute('src', /\.mp4$/);
+});
+
+test('tracking references are absent from same-origin referrers', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const script = page.waitForRequest((request) => request.url().endsWith('/js/measure.js'));
+  await page.goto('/track.html?q=REFERENCE-FOR-QA');
+  await expect(page.locator('#rq')).toHaveText('REFERENCE-FOR-QA');
+  const request = await script;
+  expect(await request.headerValue('referer')).toBe(new URL(request.url()).origin + '/');
+  await expect(page.locator('#q1')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});
+
+test.describe('WhatsApp forms without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('transporter registration and early access offer a direct WhatsApp link', async ({ page }) => {
+    for (const path of ['/carriers.html', '/watchtower.html']) {
+      await page.goto(path);
+      await expect(page.locator('form[data-wa]')).toBeHidden();
+      await expect(page.getByRole('link', { name: /Contact us on WhatsApp to/ })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    }
+  });
+});
+
+test('homepage transfers a tracking number without putting it in a request URL', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (request) => urls.push(request.url()));
+  await page.goto('/index.html');
+  await page.locator('#q0').fill('TRACK-CLIENT-ONLY');
+  await page.locator('form.job button').click();
+  await expect(page.locator('#rq')).toHaveText('TRACK-CLIENT-ONLY');
+  expect(page.url()).not.toContain('TRACK-CLIENT-ONLY');
+  expect(urls.some((url) => url.includes('TRACK-CLIENT-ONLY'))).toBe(false);
+  expect(await page.evaluate(() => sessionStorage.getItem('vph.track.reference'))).toBeNull();
+});
+
+test('shipment scene loops stop and do not load another cut when reduced motion is enabled', async ({ page }) => {
+  for (const path of ['/services-road.html', '/services-terminal.html', '/proof-of-delivery.html']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(path);
+    await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /\.mp4$/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('video.mv[src]')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('video.mv[src]')).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /-phone-v\d+\..*mp4$/);
+  }
+});
+
+test('opening Track without a matching token cannot reuse an abandoned search', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.evaluate(() => {
+    sessionStorage.setItem('vph.track.reference', JSON.stringify({
+      token: 'pending', reference: 'ABANDONED-SEARCH', expires: Date.now() + 120000,
+    }));
+  });
+  await page.goto('/track.html#lookup=unmatched');
+  await expect(page.locator('#q1')).toHaveValue('');
+  await expect(page.locator('#res')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('vph.track.reference'))).toBeNull();
 });

@@ -1,0 +1,81 @@
+{
+  "scene": "door",
+  "version": 1,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "door-phone-v1.avif",
+        "kb": 17,
+        "crf": 32,
+        "ssim": 0.9913,
+        "ok": true
+      },
+      "webp": {
+        "file": "door-phone-v1.webp",
+        "kb": 24,
+        "crf": 62,
+        "ssim": 0.9904,
+        "ok": true
+      },
+      "jpg": {
+        "file": "door-phone-v1.jpg",
+        "kb": 59,
+        "crf": 6,
+        "ssim": 0.9906,
+        "ok": true
+      },
+      "av1": {
+        "file": "door-phone-v1.av1.mp4",
+        "kb": 49,
+        "crf": 58,
+        "ssim": 0.9955,
+        "ok": true
+      },
+      "h264": {
+        "file": "door-phone-v1.h264.mp4",
+        "kb": 54,
+        "crf": 32,
+        "ssim": 0.9912,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "door-laptop-v1.avif",
+        "kb": 21,
+        "crf": 32,
+        "ssim": 0.9913,
+        "ok": true
+      },
+      "webp": {
+        "file": "door-laptop-v1.webp",
+        "kb": 31,
+        "crf": 68,
+        "ssim": 0.9908,
+        "ok": true
+      },
+      "jpg": {
+        "file": "door-laptop-v1.jpg",
+        "kb": 70,
+        "crf": 6,
+        "ssim": 0.9901,
+        "ok": true
+      },
+      "av1": {
+        "file": "door-laptop-v1.av1.mp4",
+        "kb": 52,
+        "crf": 58,
+        "ssim": 0.9957,
+        "ok": true
+      },
+      "h264": {
+        "file": "door-laptop-v1.h264.mp4",
+        "kb": 58,
+        "crf": 32,
+        "ssim": 0.9915,
+        "ok": true
+      }
+    }
+  }
+}

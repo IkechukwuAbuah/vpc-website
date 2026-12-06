@@ -1,0 +1,6 @@
+{
+  "firstViewKB": 350,
+  "maxCLS": 0.1,
+  "limitsKB": { "index": 1200, "default": 800 },
+  "pages": ["index", "services-terminal", "services-road", "carriers", "track", "watchtower", "proof-of-delivery", "quote", "about", "privacy", "terms"]
+}

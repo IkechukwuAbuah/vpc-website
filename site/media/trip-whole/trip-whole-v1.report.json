@@ -1,0 +1,30 @@
+{
+  "scene": "trip-whole",
+  "version": 1,
+  "look": "look-v1",
+  "cuts": {
+    "laptop": {
+      "avif": {
+        "file": "trip-whole-laptop-v1.avif",
+        "kb": 91,
+        "crf": 36,
+        "ssim": 0.9902,
+        "ok": true
+      },
+      "webp": {
+        "file": "trip-whole-laptop-v1.webp",
+        "kb": 140,
+        "crf": 56,
+        "ssim": 0.9897,
+        "ok": true
+      },
+      "jpg": {
+        "file": "trip-whole-laptop-v1.jpg",
+        "kb": 186,
+        "crf": 15,
+        "ssim": 0.9808,
+        "ok": true
+      }
+    }
+  }
+}

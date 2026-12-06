@@ -1,0 +1,81 @@
+{
+  "scene": "terminal",
+  "version": 1,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "terminal-phone-v1.avif",
+        "kb": 25,
+        "crf": 28,
+        "ssim": 0.9902,
+        "ok": true
+      },
+      "webp": {
+        "file": "terminal-phone-v1.webp",
+        "kb": 41,
+        "crf": 80,
+        "ssim": 0.9912,
+        "ok": true
+      },
+      "jpg": {
+        "file": "terminal-phone-v1.jpg",
+        "kb": 86,
+        "crf": 4,
+        "ssim": 0.9912,
+        "ok": true
+      },
+      "av1": {
+        "file": "terminal-phone-v1.av1.mp4",
+        "kb": 52,
+        "crf": 58,
+        "ssim": 0.9931,
+        "ok": true
+      },
+      "h264": {
+        "file": "terminal-phone-v1.h264.mp4",
+        "kb": 70,
+        "crf": 30,
+        "ssim": 0.9904,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "terminal-laptop-v1.avif",
+        "kb": 30,
+        "crf": 28,
+        "ssim": 0.9901,
+        "ok": true
+      },
+      "webp": {
+        "file": "terminal-laptop-v1.webp",
+        "kb": 51,
+        "crf": 80,
+        "ssim": 0.9907,
+        "ok": true
+      },
+      "jpg": {
+        "file": "terminal-laptop-v1.jpg",
+        "kb": 90,
+        "crf": 5,
+        "ssim": 0.9884,
+        "ok": true
+      },
+      "av1": {
+        "file": "terminal-laptop-v1.av1.mp4",
+        "kb": 56,
+        "crf": 58,
+        "ssim": 0.9939,
+        "ok": true
+      },
+      "h264": {
+        "file": "terminal-laptop-v1.h264.mp4",
+        "kb": 71,
+        "crf": 30,
+        "ssim": 0.9911,
+        "ok": true
+      }
+    }
+  }
+}
