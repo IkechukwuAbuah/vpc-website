@@ -121,9 +121,6 @@ def main() -> None:
         if bad:
             sys.exit(f"FAILED (over budget or below quality floor): {', '.join(bad)}")
 
-        if args.dry_run:
-            print("\nDry run passed")
-            return
         # Versioned media URLs are cached as immutable. Check the whole release before publishing any file.
         files = list(out_dir.iterdir())
         conflicts = [
@@ -138,6 +135,9 @@ def main() -> None:
                         conflicts.append(av1["file"])
         if conflicts:
             sys.exit(f"Use a new scene version for changed immutable media: {', '.join(sorted(conflicts))}")
+        if args.dry_run:
+            print("\nDry run passed")
+            return
         (out_dir / report_name).write_text(json.dumps(report, indent=2))
         publish_dir.mkdir(exist_ok=True)
         for file in files:
