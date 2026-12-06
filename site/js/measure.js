@@ -58,7 +58,7 @@
   // Clips: which codec plays, and how many visitors keep the still (reduced motion, Save-Data, 2G).
   const played = new WeakSet();
   document.addEventListener('playing', (e) => {
-    const v = e.target; if (played.has(v)) return; played.add(v);
+    const v = e.target; if (!v.matches?.('video[data-src]') || played.has(v)) return; played.add(v);
     const src = v.currentSrc || '';
     track('Clip played', { scene: (src.match(/media\/([^/]+)\//) || [])[1] || '', codec: /\.av1\./.test(src) ? 'av1' : 'h264' });
   }, true);

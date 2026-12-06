@@ -106,8 +106,38 @@ def main() -> None:
         sys.exit(f"unknown scene {args.scene!r}; known: {', '.join(scenes)}")
     scene = scenes[args.scene]
     masters = Path(args.masters or spec["mastersDir"]).expanduser()
-    out_dir = Path(tempfile.mkdtemp()) if args.dry_run else ROOT / "site" / "media" / scene["id"]
-    out_dir.mkdir(parents=True, exist_ok=True)
+    publish_dir = ROOT / "site" / "media" / scene["id"]
+    report_name = f"{scene['id']}-v{scene['version']}.report.json"
+    report_file = publish_dir / report_name
+    if not args.dry_run:
+        publish_dir.parent.mkdir(parents=True, exist_ok=True)
+    # Stage the entire run on the publication filesystem. A failed cut cannot overwrite shipped media.
+    with tempfile.TemporaryDirectory(prefix=f".{scene['id']}-", dir=None if args.dry_run else publish_dir.parent) as stage:
+        out_dir = Path(stage)
+        old = json.loads(report_file.read_text()) if report_file.exists() else {}
+        report = encode_scene(args, scene, defaults, masters, out_dir, old)
+        bad = [f"{c}/{k}" for c, r in report["cuts"].items() for k, v in r.items() if not v.get("ok")]
+        if bad:
+            sys.exit(f"FAILED (over budget or below quality floor): {', '.join(bad)}")
+
+        if args.dry_run:
+            print("\nDry run passed")
+            return
+        (out_dir / report_name).write_text(json.dumps(report, indent=2))
+        publish_dir.mkdir(exist_ok=True)
+        for file in out_dir.iterdir():
+            if file.name != report_name:
+                file.replace(publish_dir / file.name)
+        if not args.stills_only:
+            for cut, files in report["cuts"].items():
+                av1 = files.get("av1", {})
+                if (args.only is None or cut == args.only) and av1.get("dropped"):
+                    (publish_dir / av1["file"]).unlink(missing_ok=True)
+        (out_dir / report_name).replace(report_file)
+    print(f"\nwrote {publish_dir}")
+
+
+def encode_scene(args, scene, defaults, masters: Path, out_dir: Path, old: dict) -> dict:
     floor = defaults["ssimFloor"]
     target = {**defaults["ssimTarget"], **scene.get("ssimTarget", {})}
     st_t, clip_t = target["still"], target["clip"]
@@ -117,8 +147,6 @@ def main() -> None:
     db = look.get("deband") if scene.get("deband", True) else None  # line-art maps have no gradients to band
     deband = f",{db['filter']}=strength={db['strength']}:radius={db['radius']}" if db else ""
     av1_fmt = "yuv420p10le" if look.get("av1TenBit") else "yuv420p"
-    report_file = out_dir / f"{scene['id']}-v{scene['version']}.report.json"
-    old = json.loads(report_file.read_text()) if report_file.exists() else {}  # keep cuts and files this run skips
     report = {"scene": scene["id"], "version": scene["version"], "look": look["id"], "cuts": dict(old.get("cuts", {}))}
 
     for cut_name, cut in scene["cuts"].items():
@@ -141,15 +169,16 @@ def main() -> None:
         # Still: the finished state, the clip's last frame unless the manifest names one.
         still_png = out_dir / f"{stem}.still.png"
         frame = cut.get("stillAt", scene.get("stillAt", "last"))  # "last" or seconds into the clip
-        sel = ["-sseof", "-0.1"] if frame == "last" else ["-ss", str(frame)]
-        if master.suffix.lower() in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".exr"}:
-            sel = []  # a still-only master is already the picture
         if master.is_dir():
             pngs = sorted(master.glob("f*.png"))
             pick = pngs[-1] if frame == "last" else pngs[round(float(frame) * fps)]
             run(["ffmpeg", "-y", "-v", "error", "-i", str(pick), "-vf", f"scale={w}:{h}:flags=lanczos{deband}", str(still_png)])
         else:
-            run(["ffmpeg", "-y", "-v", "error", *sel, *inp, "-frames:v", "1", "-vf", f"scale={w}:{h}:flags=lanczos{deband}", str(still_png)])
+            image_master = master.suffix.lower() in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".exr"}
+            seek = [] if image_master or frame == "last" else ["-ss", str(frame)]
+            # Overwrite the staging image for each decoded frame to keep the actual final frame.
+            output = ["-update", "1"] if frame == "last" and not image_master else ["-frames:v", "1"]
+            run(["ffmpeg", "-y", "-v", "error", *seek, *inp, "-vf", f"scale={w}:{h}:flags=lanczos{deband}", *output, str(still_png)])
         still_ref = ["-i", str(still_png)]
 
         res["avif"] = fit(f"{stem}.avif", b["still"], [24, 28, 32, 36, 40, 44, 48],
@@ -178,17 +207,13 @@ def main() -> None:
                                                 "-profile:v", "high", "-movflags", "+faststart", str(o)]),
                               out_dir / f"{stem}.h264.mp4", floor, lambda o: ssim(o, inp, w, h), clip_t)
             # AV1 only earns its place when it is smaller than the H.264 file at the same look.
-            if res["av1"]["kb"] >= res["h264"]["kb"]:
+            if res["h264"]["ok"] and (not res["av1"]["ok"] or res["av1"]["kb"] >= res["h264"]["kb"]):
                 (out_dir / res["av1"]["file"]).unlink()
                 print(f"  dropped {res['av1']['file']}: not smaller than H.264")
                 res["av1"] = {**res["av1"], "dropped": True, "ok": True}
         report["cuts"][cut_name] = {**old.get("cuts", {}).get(cut_name, {}), **res}
 
-    report_file.write_text(json.dumps(report, indent=2))
-    bad = [f"{c}/{k}" for c, r in report["cuts"].items() for k, v in r.items() if not v.get("ok")]
-    print(f"\nwrote {out_dir}")
-    if bad:
-        sys.exit(f"FAILED (over budget or below quality floor): {', '.join(bad)}")
+    return report
 
 
 if __name__ == "__main__":

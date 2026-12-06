@@ -21,8 +21,19 @@ for (const name of only) {
     const page = await ctx.newPage();
     await page.addInitScript(() => {
       window.__cls = 0;
-      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; })
-        .observe({ type: 'layout-shift', buffered: true });
+      let start = -Infinity, previous = -Infinity, session = 0;
+      new PerformanceObserver(({ getEntries }) => {
+        for (const { startTime, value, hadRecentInput } of getEntries()) {
+          if (hadRecentInput) continue;
+          if (startTime - previous >= 1000 || startTime - start >= 5000) {
+            start = startTime;
+            session = 0;
+          }
+          previous = startTime;
+          session += value;
+          window.__cls = Math.max(window.__cls, session);
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
     });
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Network.enable');

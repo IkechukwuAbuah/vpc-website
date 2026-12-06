@@ -27,7 +27,7 @@ pnpm test:e2e          # set PW_CHROMIUM=/path/to/chrome to use a Chromium you a
 
 ## How the pages are made
 
-The pages are generated from the design drafts (concept C3, "Follow one trip") in the project files, `vpc/website/concept-c/pages-r1/source/`. Run the steps in this order: `build_quote2.py`, `site2.py`, `home_opts.py`, `carriers_opts.py`, then `finalize.py`. The last step writes the production pages to `pages-r1/prod/`, which are copied into `site/` here.
+The checked-in pages in `site/` are the source for the deployed site. They came from the C3 design drafts (“Follow one trip”). The original draft-generation scripts were kept with the design project and are outside this repository. For scene updates, use the versioned pipeline under `tools/assets/`.
 
 ## What is not live yet
 
@@ -39,4 +39,4 @@ The pages are generated from the design drafts (concept C3, "Follow one trip") i
 
 ## Deploy
 
-`vercel.json` serves `site/` as-is, with clean URLs. The live vpc.com.ng is still the older page, deployed by hand to the Vercel project `vpc-ng`. Merging this branch does not change the live site.
+`vercel.json` serves `site/` as-is, with clean URLs. Deploy a reviewed revision to the `vpc-ng` Vercel project in the VPC team. The project serves `vpc.com.ng` and `www.vpc.com.ng`. Deployment is a separate step from merging to `main`.

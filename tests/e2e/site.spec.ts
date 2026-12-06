@@ -143,17 +143,20 @@ test('quote flags an unpicked date and keeps flags after a re-render', async ({ 
   expect(opened.length).toBe(0);
 });
 
-test('a TDO file name is shown as text, not markup', async ({ page }) => {
+test('quote explains how to attach a TDO in the receiving app', async ({ page }) => {
   await page.goto('/quote.html');
-  await page.locator('input[data-tdo]').first().setInputFiles({ name: 'a<b>c.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
-  await expect(page.locator('.file b').first()).toHaveText('a<b>c.pdf');
+  await expect(page.getByText(/attach it in WhatsApp or email/)).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
 });
 
-test('clearing the track box hides the old result', async ({ page }) => {
+test('editing or clearing the track box hides the old result immediately', async ({ page }) => {
   await page.goto('/track.html?q=CMAU4829139');
   await expect(page.locator('#res')).toBeVisible();
+  await page.fill('#q1', 'NEW123');
+  await expect(page.locator('#res')).toBeHidden();
+  await page.locator('#tf button').click();
+  await expect(page.locator('#rwa')).toHaveAttribute('href', /NEW123/);
   await page.fill('#q1', '');
-  await page.locator('#tf button[type=submit], #tf button').first().click();
   await expect(page.locator('#res')).toBeHidden();
 });
 
@@ -220,9 +223,17 @@ test.describe('without JavaScript', () => {
 });
 
 test('rotating headlines keep one fixed name for screen readers', async ({ page }) => {
-  for (const name of ['services-road', 'services-terminal']) {
+  for (const [name, label, initialText] of [
+    ['services-road', "Know when it's en route and when it's close.", "Know when it's en route."],
+    ['services-terminal', "Know when it's ready and when it's loaded.", "Know when it's ready."],
+  ]) {
     await page.goto(`/${name}.html`);
     const h1 = page.locator('h1:visible').first();
-    await expect(h1).toHaveAttribute('aria-label', /^Know when it's /);
+    await expect(h1).toHaveAccessibleName(label);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(h1).toHaveText(initialText);
+    await expect(h1).toHaveAccessibleName(label);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
 });

@@ -5,7 +5,8 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { posix } from 'node:path';
 
 const pages = [
   'index', 'services-terminal', 'services-road', 'carriers', 'track', 'watchtower',
@@ -98,14 +99,27 @@ for (const name of pages) {
       const hrefs = await page.evaluate(() =>
         [...new Set([...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).href))]);
       const broken: string[] = [];
+      const documents = new Map<string, { status: number; anchors: string[] }>();
       for (const href of hrefs) {
         const url = new URL(href);
         if (url.origin !== new URL(page.url()).origin) continue; // outside links: QA-L2 (manual list)
-        const r = await request.get(url.pathname);
-        if (r.status() >= 400) broken.push(`${r.status()} ${url.pathname}`);
-        if (url.hash.length > 1 && url.pathname === new URL(page.url()).pathname) {
-          const id = decodeURIComponent(url.hash.slice(1));
-          if (!(await page.locator(`[id="${id}"]`).count())) broken.push(`missing anchor ${url.hash}`);
+        const key = url.pathname + url.search;
+        let target = documents.get(key);
+        if (!target) {
+          const r = await request.get(key);
+          const anchors = r.ok() && r.headers()['content-type']?.includes('text/html') ?
+            await page.evaluate((html) => {
+              const doc = new DOMParser().parseFromString(html, 'text/html');
+              return [...doc.querySelectorAll('[id],a[name]')].flatMap((node) =>
+                [node.id, node.getAttribute('name') || ''].filter(Boolean));
+            }, await r.text()) : [];
+          target = { status: r.status(), anchors };
+          documents.set(key, target);
+        }
+        if (target.status >= 400) {
+          broken.push(`${target.status} ${key}`);
+        } else if (url.hash.length > 1 && !target.anchors.includes(decodeURIComponent(url.hash.slice(1)))) {
+          broken.push(`missing anchor ${key}${url.hash}`);
         }
       }
       expect(broken).toEqual([]);
@@ -157,24 +171,81 @@ test('QA-S4 answer engines: Home describes the company as structured data', asyn
   expect(types.some((t) => /Organization|LocalBusiness|MovingCompany/.test(t))).toBe(true);
 });
 
-test('QA-P3 every media file a page names exists', async ({ request }) => {
-  const missing: string[] = [];
-  for (const name of pages) {
-    const html = readFileSync(`site/${name}.html`, 'utf8');
-    for (const m of html.matchAll(/(?:data-src|data-av1|data-poster|srcset|src|href|url\()=?["']?((?:media|fonts|js)\/[^"' )]+)/g)) {
-      if ((await request.get(`/${m[1]}`)).status() >= 400) missing.push(`${name}: ${m[1]}`);
-    }
+const sourceFiles = readdirSync('site', { recursive: true, encoding: 'utf8' })
+  .filter((file) => /\.(html|css|js)$/.test(file) && file !== 'signature.html'); // Studio exports its own image files.
+const hostAssets = new Set(['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']);
+const assetOrigins = new Set(['https://vpc.com.ng', 'https://www.vpc.com.ng']);
+const assetRefs = /(?:["']|url\(\s*)([^"'`()\s]+\.(?:mp4|webm|avif|webp|jpe?g|png|svg|woff2?|css|js))(?:[?#][^"'`()\s]*)?(?=["',)\s])/gi;
+
+function localAssets(source: string): string[] {
+  return [...readFileSync(`site/${source}`, 'utf8').matchAll(assetRefs)].flatMap(([, raw]) => {
+    // Classic scripts use paths relative to the page, while CSS uses the stylesheet location.
+    const url = new URL(raw, `https://vpc.com.ng/${source.endsWith('.js') ? '' : source}`);
+    return assetOrigins.has(url.origin) && !hostAssets.has(url.pathname) ? [decodeURIComponent(url.pathname)] : [];
+  });
+}
+
+test('QA-P3 every locally hosted asset referenced from HTML, CSS or JavaScript exists', async ({ request }) => {
+  const paths = new Map<string, string>();
+  for (const source of sourceFiles) {
+    for (const path of localAssets(source)) paths.set(path, source);
   }
-  expect(missing).toEqual([]);
+  const missing = await Promise.all([...paths].map(async ([path, source]) => {
+    const r = await request.head(path);
+    const asset = r.ok() && !r.headers()['content-type']?.includes('text/html');
+    return asset ? null : `${source}: ${path} (${r.status()})`;
+  }));
+  expect(missing.filter(Boolean)).toEqual([]);
 });
 
-test('QA-P2 media files follow the naming rule and the manifest', async () => {
-  // Shipped scene media lives in site/media/<scene>/<scene>-<cut>-v<N>.<ext>; see assets/scenes.json.
+test('QA-P2 actual scene files match their declared cuts, versions and duration', async ({ page }) => {
   const manifest = JSON.parse(readFileSync('assets/scenes.json', 'utf8'));
-  for (const s of manifest.scenes) {
-    expect(s.id).toMatch(/^[a-z0-9-]+$/);
-    expect(Number.isInteger(s.version)).toBe(true);
-    expect(s.alt, `${s.id} needs alt text`).toBeTruthy();
-    expect(s.alt).not.toMatch(/gantr/i);
+  const refs = new Set(sourceFiles.flatMap(localAssets));
+  const expected = new Set<string>();
+  const clips: { path: string; width: number; height: number; seconds: number }[] = [];
+  for (const scene of manifest.scenes) {
+    expect(scene.id).toMatch(/^[a-z0-9-]+$/);
+    expect(Number.isInteger(scene.version)).toBe(true);
+    expect(scene.alt, `${scene.id} needs alt text`).toBeTruthy();
+    expect(scene.alt).not.toMatch(/gantr/i);
+    const report = JSON.parse(readFileSync(`site/media/${scene.id}/${scene.id}-v${scene.version}.report.json`, 'utf8'));
+    for (const [name, cut] of Object.entries<{ width: number; height: number; stillOnly?: boolean }>(scene.cuts)) {
+      const stem = `${scene.id}-${name}-v${scene.version}`;
+      const extensions = cut.stillOnly ? ['avif', 'webp', 'jpg'] : ['avif', 'webp', 'jpg', 'h264.mp4'];
+      if (!cut.stillOnly && !report.cuts[name].av1?.dropped) extensions.push('av1.mp4');
+      for (const extension of extensions) {
+        const path = `/media/${scene.id}/${stem}.${extension}`;
+        expected.add(path);
+        expect(readFileSync(`site${path}`).byteLength, path).toBeGreaterThan(0);
+        if (extension.endsWith('.mp4')) clips.push({ path, width: cut.width, height: cut.height, seconds: scene.seconds });
+      }
+    }
+  }
+
+  const ids = new Set<string>(manifest.scenes.map((scene: { id: string }) => scene.id));
+  for (const ref of refs) {
+    if (!ref.startsWith('/media/') || !ids.has(posix.dirname(ref).split('/').at(-1)!)) continue;
+    expect(expected.has(ref), `scene reference ${ref} must use its declared cut and revision`).toBe(true);
+  }
+
+  await page.goto('/index.html');
+  const metadata = await page.evaluate((paths) => Promise.all(paths.map((path) => new Promise<{
+    width: number; height: number; seconds: number;
+  }>((resolve, reject) => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => {
+      resolve({ width: video.videoWidth, height: video.videoHeight, seconds: video.duration });
+      video.removeAttribute('src');
+      video.load();
+    };
+    video.onerror = () => reject(new Error(`Unreadable clip ${path}`));
+    video.src = path;
+  }))), clips.map((clip) => clip.path));
+  for (const [index, clip] of clips.entries()) {
+    const actual = metadata[index];
+    expect(actual.width, clip.path).toBe(clip.width);
+    expect(actual.height, clip.path).toBe(clip.height);
+    expect(actual.seconds, clip.path).toBeCloseTo(clip.seconds, 2);
   }
 });
