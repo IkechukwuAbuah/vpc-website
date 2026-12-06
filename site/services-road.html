@@ -975,14 +975,14 @@ a{color:inherit}
           <div class="links"><span class="dd nd"><a class="nl" href="index.html">Services</a><span class="mn"><a href="#">Terminal collection</a><a href="#" aria-current="page">Road haulage</a><a href="#">Carriers</a><a href="index.html">Live tracking</a></span></span><span class="nd"><a class="nl" href="proof-of-delivery.html">Tracking</a><span class="mn"><a href="watchtower.html#track">Track a shipment</a><a href="proof-of-delivery.html">Proof of delivery</a><a href="watchtower.html">WatchTower</a></span></span><span><span class="nl">About</span></span><i class="sep"></i><span class="dd"><a class="nl" href="watchtower.html#sign-in">Log in</a></span><span class="btn sig"><span class="f"></span><a class="nq" href="quote.html">Get a quote</a></span></div></div>
         <div class="row">
           <div class="tx"><h3 aria-label="Know when it's en route and when it's close.">Know when it's <b class="bl3"><span>en route</span><i class="cur3" aria-hidden="true">.</i></b></h3><div class="ev ev3" data-v="lap"></div></div>
-          <div class="scene"><video class="art mv" src="img/road-laptop.mp4" poster="img/road-laptop-poster.jpg" data-still="img/road-laptop.jpg" autoplay muted playsinline preload="auto" aria-label="The expressway as a technical model: the truck with the indigo container drives towards the customer's site, crosses the cut-corner frame drawn round it and slows" width="960" height="802"></video></div>
+          <div class="scene"><video class="art mv" data-src="img/road-laptop.mp4" poster="img/road-laptop-poster.jpg" data-still="img/road-laptop.jpg" muted playsinline preload="none" aria-label="The expressway as a technical model: the truck with the indigo container drives towards the customer's site, crosses the cut-corner frame drawn round it and slows" width="960" height="802"></video></div>
         </div>
       </div>
 <div class="dev ph">
         <div class="nav"><a href="index.html" class="lg" aria-label="VirgoPoint Haulage, home"><img src="img/haulage-emblem-navy.svg" alt="VirgoPoint Haulage"></a>
           <div class="pa"><span class="btn sig"><span class="f"></span><a class="nq" href="quote.html">Get a quote</a></span><span class="btn soft mnu3" role="button" tabindex="0" aria-label="Menu" title="Menu"><span class="f"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"/></svg></span></div></div>
         <div class="stack">
-          <div class="scene"><video class="art mv" src="img/road-phone.mp4" poster="img/road-phone-poster.jpg" data-still="img/road-phone.jpg" autoplay muted playsinline preload="auto" aria-label="Close on the frame: the truck with the indigo container crosses it and slows" width="780" height="860"></video></div>
+          <div class="scene"><video class="art mv" data-src="img/road-phone.mp4" poster="img/road-phone-poster.jpg" data-still="img/road-phone.jpg" muted playsinline preload="none" aria-label="Close on the frame: the truck with the indigo container crosses it and slows" width="780" height="860"></video></div>
           <div class="tx"><h3 aria-label="Know when it's en route and when it's close.">Know when it's <b class="bl3"><span>en route</span><i class="cur3" aria-hidden="true">.</i></b></h3><div class="ev ev3" data-v="ph"></div></div>
         </div>
       </div>
@@ -998,14 +998,14 @@ a{color:inherit}
   var vids=[].slice.call(document.querySelectorAll('video.mv')), st=document.getElementById('st');
   if(!vids.length) return;
   var words=[].slice.call(document.querySelectorAll('.tx h3 .bl3>span'));
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var motion=matchMedia('(prefers-reduced-motion: reduce)'), reduce=motion.matches;
   var W={route:'en route',close:'close'}, NM={route:'En route',close:'Close'};
   /* K 24 Nov 14:08 (same rule as screen 02): the scene moves, then we tell you, once. The card, headline word and row go
      straight from Waiting to En route 0.5 s after the trailer is clear of the gate; no Leaving step. The star's quarter
      turns stay in the video with the truck. The full stop holds still while the truck moves. */
   var LIFT=0, SET=4.5, SAY_OUT=SET+0.5;   /* screen 04: the truck is moving from the first frame; the container crosses the ring round the site at 4.5 s */             /* seconds: the arm starts up at 0.55 s; the trailer is clear of the arm at 4.5 s of the 8.6 s clip */
   var HOLD_FIRST=3600, HOLD_READY=2600, HOLD_LOADED=3200, DISSOLVE=600;   /* the first hold is longer: the page has just arrived and there is more to read */
-  var cur=null, timer=null, running=false, first=true, resetting=false, master=vids[0];
+  var cur=null, timer=null, running=false, first=true, resetting=false, master=vids.find(v=>v.offsetParent!==null)||vids[0];
   words.forEach(function(w){w.setAttribute('aria-hidden','true');});
   /* flip-clock roll (K 23 Nov): the old word drops out below, the new one drops in from above, same 0.5 s curve as the
      notification card, which changes in the same call. The word's box eases to the new width so the full stop glides.
@@ -1032,37 +1032,48 @@ a{color:inherit}
     if(window.__ev3Phase) window.__ev3Phase(p,soft);
     st.textContent=(running?'Loop · ':'')+NM[p];
   }
-  function src(){vids.forEach(function(v){if(!v.getAttribute('src')){v.src=v.dataset.src; v.load();}});}
+  function src(){vids.forEach(function(v){if(!v.hasAttribute('src')&&v.offsetParent!==null){v.src=v.dataset.src; v.load();}});}
   function seek0(){vids.forEach(function(v){v.pause(); try{v.currentTime=0;}catch(e){}});}
-  function playAll(){resetting=false; vids.forEach(function(v){v.play().catch(function(){});});}
+  function playAll(){if(motion.matches){still();return;} resetting=false; vids.forEach(function(v){if(v.offsetParent!==null)v.play().catch(function(){});});}
   function clear(){clearTimeout(timer); timer=null;}
   function startReady(){                 /* box held up, panel says ready, then the reach stacker moves */
     clear(); resetting=true; seek0(); vids.forEach(function(v){v.classList.remove('fd3');}); phase('route',true);
     timer=setTimeout(playAll,first?HOLD_FIRST:HOLD_READY); first=false;
   }
-  master.addEventListener('timeupdate',function(){
+  vids.forEach(function(v){v.addEventListener('timeupdate',function(){if(v!==master)return;
     if(!running||resetting) return; var t=master.currentTime;
     phase(t<SAY_OUT?'route':'close'); words.forEach(function(w){var bl=w.parentNode; if(bl&&bl.classList) bl.classList.toggle('mv3',t>=LIFT&&t<SET);});
-  });
-  master.addEventListener('ended',function(){
+  });});
+  vids.forEach(function(v){v.addEventListener('ended',function(){if(v!==master)return;
     if(!running||resetting) return; phase('close');
     clear(); timer=setTimeout(function(){
       /* back to the start: the scene dissolves to its first frame (the poster sits behind the video), and the words fade with it */
       resetting=true; vids.forEach(function(v){v.classList.add('fd3');}); phase('route',true);
       timer=setTimeout(startReady,reduce?0:DISSOLVE);
     },HOLD_LOADED);
-  });
-  function loop(){running=true; src(); startReady();}
+  });});
+  function loop(){if(motion.matches){still();return;} running=true; src(); startReady();}
   function still(){
     running=false; clear(); resetting=false;
     vids.forEach(function(v){v.pause(); v.removeAttribute('autoplay'); v.removeAttribute('src'); v.poster=v.dataset.poster; v.load(); v.classList.remove('fd3');});
     cur=null; phase('route',true); st.textContent='Still · En route';
   }
-  vids.forEach(function(v){v.dataset.src=v.getAttribute('src'); v.dataset.poster=v.getAttribute('poster'); v.removeAttribute('autoplay'); v.removeAttribute('loop'); v.pause();
+  vids.forEach(function(v){v.dataset.poster=v.getAttribute('poster'); v.removeAttribute('autoplay'); v.removeAttribute('loop'); v.pause();
     var sc=v.closest('.scene'); if(sc) setTimeout(function(){sc.style.backgroundImage='url("'+v.dataset.poster+'")';},900);});   /* the first frame, behind the video: the loop's dissolve lands on it */
   document.getElementById('replay').addEventListener('click',function(){first=false; loop();});
   document.getElementById('still').addEventListener('click',still);
-  if(reduce) still(); else loop();
+  addEventListener('resize',function(){
+    var shown=vids.find(v=>v.offsetParent!==null);if(!shown||shown===master)return;
+    master.pause();master=shown;
+    if(running&&!motion.matches){src();startReady();}
+  });
+  function syncPreference(){
+    reduce=motion.matches;
+    if(reduce){still();return;}
+    if(!running)loop();
+  }
+  motion.addEventListener('change',syncPreference);
+  syncPreference();
 })();
 
 

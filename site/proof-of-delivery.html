@@ -977,14 +977,14 @@ a{color:inherit}
           <div class="links"><span class="dd nd"><a class="nl" href="services-terminal.html">Services</a><span class="mn"><a href="services-terminal.html">Terminal collection</a><a href="services-road.html">Road haulage</a></span></span><span class="nd"><a class="nl" href="track.html">Tracking</a><span class="mn"><a href="track.html">Track a shipment</a><a href="proof-of-delivery.html" aria-current="page">Proof of delivery</a><a href="watchtower.html">WatchTower</a></span></span><span><a class="nl" href="about.html">About</a></span><i class="sep"></i><span class="dd"><a class="nl" href="watchtower.html#sign-in">Log in</a></span><span class="btn sig"><span class="f"></span><a class="nq" href="quote.html">Get a quote</a></span></div></div>
         <div class="row">
           <div class="tx"><h1 data-fit><b class="ln">Your proof of delivery,</b><br><b class="ln">in one place.</b></h1><div class="ev ev3" data-v="lap"></div></div>
-          <div class="scene"><video class="art mv" src="img/door-laptop.mp4" poster="img/door-laptop-poster.jpg" data-still="img/door-laptop.jpg" autoplay muted playsinline preload="auto" aria-label="Your site as a technical model: the truck with the indigo container in bay 4, doors open; a forklift draws out the last pallet and sets it down" width="960" height="802"></video></div>
+          <div class="scene"><video class="art mv" data-src="img/door-laptop.mp4" poster="img/door-laptop-poster.jpg" data-still="img/door-laptop.jpg" muted playsinline preload="none" aria-label="Your site as a technical model: the truck with the indigo container in bay 4, doors open; a forklift draws out the last pallet and sets it down" width="960" height="802"></video></div>
         </div>
       </div>
 <div class="dev ph">
         <div class="nav"><a href="index.html" class="lg" aria-label="VirgoPoint Haulage, home"><img src="img/haulage-emblem-navy.svg" alt="VirgoPoint Haulage"></a>
           <div class="pa"><span class="btn sig"><span class="f"></span><a class="nq" href="quote.html">Get a quote</a></span><span class="btn soft mnu3" role="button" tabindex="0" aria-label="Menu" title="Menu"><span class="f"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"/></svg></span></div></div>
         <div class="stack">
-          <div class="scene"><video class="art mv" src="img/door-phone.mp4" poster="img/door-phone-poster.jpg" data-still="img/door-phone.jpg" autoplay muted playsinline preload="auto" aria-label="Close on bay 4: the forklift draws the last pallet out of the indigo container and sets it down" width="780" height="860"></video></div>
+          <div class="scene"><video class="art mv" data-src="img/door-phone.mp4" poster="img/door-phone-poster.jpg" data-still="img/door-phone.jpg" muted playsinline preload="none" aria-label="Close on bay 4: the forklift draws the last pallet out of the indigo container and sets it down" width="780" height="860"></video></div>
           <div class="tx"><h1 data-fit><b class="ln">Your proof of delivery,</b><br><b class="ln">in one place.</b></h1><div class="ev ev3" data-v="ph"></div></div>
         </div>
       </div>
@@ -1000,20 +1000,15 @@ a{color:inherit}
 (function(){
   var vids=[].slice.call(document.querySelectorAll('video.mv')), st=document.getElementById('st');
   if(!vids.length) return;
-  var words=[].slice.call(document.querySelectorAll('.tx h3 .bl3>span'));
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var W={arrived:'arrived',delivered:'delivered',offloaded:'offloaded'}
-  var vids=[].slice.call(document.querySelectorAll('video.mv')), st=document.getElementById('st');
-  if(!vids.length) return;
   var words=[].slice.call(document.querySelectorAll('.tx h1 .bl3>span'));
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var motion=matchMedia('(prefers-reduced-motion: reduce)'), reduce=motion.matches;
   var W={arrived:'arrived',delivered:'delivered',offloaded:'offloaded'}, NM={arrived:'Arrived',delivered:'Delivered',offloaded:'Offloaded'};   /* K 24 Nov 19:16: arrived, delivered, offloaded */
   /* K 24 Nov 14:08 (same rule as screen 02): the scene moves, then we tell you, once. The card, headline word and row go
      straight from Waiting to En route 0.5 s after the trailer is clear of the gate; no Leaving step. The star's quarter
      turns stay in the video with the truck. The full stop holds still while the truck moves. */
   var LIFT=1.2, SET=7.4, SAY_OUT=SET+0.5, SAY_DEL=3.3;   /* delivered: 0.5 s after the forklift has drawn the pallet clear of the doors (2.8 s); offloaded: 0.5 s after it is set down and the forklift has backed off (7.4 s) */   /* screen 05: the forklift moves from 1.2 s; the pallet is down and it has backed off at 7.4 s */   /* screen 04: the truck is moving from the first frame; the container crosses the ring round the site at 4.5 s */             /* seconds: the arm starts up at 0.55 s; the trailer is clear of the arm at 4.5 s of the 8.6 s clip */
   var HOLD_FIRST=3600, HOLD_READY=2600, HOLD_LOADED=3200, DISSOLVE=600;   /* the first hold is longer: the page has just arrived and there is more to read */
-  var cur=null, timer=null, running=false, first=true, resetting=false, master=vids[0];
+  var cur=null, timer=null, running=false, first=true, resetting=false, master=vids.find(v=>v.offsetParent!==null)||vids[0];
   words.forEach(function(w){var h=w.closest('h3'); if(h) h.setAttribute('aria-label',"Know when it's delivered."); w.setAttribute('aria-hidden','true');});
   /* flip-clock roll (K 23 Nov): the old word drops out below, the new one drops in from above, same 0.5 s curve as the
      notification card, which changes in the same call. The word's box eases to the new width so the full stop glides.
@@ -1040,37 +1035,48 @@ a{color:inherit}
     if(window.__ev3Phase) window.__ev3Phase(p,soft);
     st.textContent=(running?'Loop · ':'')+NM[p];
   }
-  function src(){vids.forEach(function(v){if(!v.getAttribute('src')){v.src=v.dataset.src; v.load();}});}
+  function src(){vids.forEach(function(v){if(!v.hasAttribute('src')&&v.offsetParent!==null){v.src=v.dataset.src; v.load();}});}
   function seek0(){vids.forEach(function(v){v.pause(); try{v.currentTime=0;}catch(e){}});}
-  function playAll(){resetting=false; vids.forEach(function(v){v.play().catch(function(){});});}
+  function playAll(){if(motion.matches){still();return;} resetting=false; vids.forEach(function(v){if(v.offsetParent!==null)v.play().catch(function(){});});}
   function clear(){clearTimeout(timer); timer=null;}
   function startReady(){                 /* box held up, panel says ready, then the reach stacker moves */
     clear(); resetting=true; seek0(); vids.forEach(function(v){v.classList.remove('fd3');}); phase('arrived',true);
     timer=setTimeout(playAll,first?HOLD_FIRST:HOLD_READY); first=false;
   }
-  master.addEventListener('timeupdate',function(){
+  vids.forEach(function(v){v.addEventListener('timeupdate',function(){if(v!==master)return;
     if(!running||resetting) return; var t=master.currentTime;
     phase(t<SAY_DEL?'arrived':t<SAY_OUT?'delivered':'offloaded'); words.forEach(function(w){var bl=w.parentNode; if(bl&&bl.classList) bl.classList.toggle('mv3',t>=LIFT&&t<SET);});
-  });
-  master.addEventListener('ended',function(){
+  });});
+  vids.forEach(function(v){v.addEventListener('ended',function(){if(v!==master)return;
     if(!running||resetting) return; phase('offloaded');
     clear(); timer=setTimeout(function(){
       /* back to the start: the scene dissolves to its first frame (the poster sits behind the video), and the words fade with it */
       resetting=true; vids.forEach(function(v){v.classList.add('fd3');}); phase('arrived',true);
       timer=setTimeout(startReady,reduce?0:DISSOLVE);
     },HOLD_LOADED);
-  });
-  function loop(){running=true; src(); startReady();}
+  });});
+  function loop(){if(motion.matches){still();return;} running=true; src(); startReady();}
   function still(){
     running=false; clear(); resetting=false;
     vids.forEach(function(v){v.pause(); v.removeAttribute('autoplay'); v.removeAttribute('src'); v.poster=v.dataset.poster; v.load(); v.classList.remove('fd3');});
     cur=null; phase('arrived',true); st.textContent='Still · Arrived';
   }
-  vids.forEach(function(v){v.dataset.src=v.getAttribute('src'); v.dataset.poster=v.getAttribute('poster'); v.removeAttribute('autoplay'); v.removeAttribute('loop'); v.pause();
+  vids.forEach(function(v){v.dataset.poster=v.getAttribute('poster'); v.removeAttribute('autoplay'); v.removeAttribute('loop'); v.pause();
     var sc=v.closest('.scene'); if(sc) setTimeout(function(){sc.style.backgroundImage='url("'+v.dataset.poster+'")';},900);});   /* the first frame, behind the video: the loop's dissolve lands on it */
   document.getElementById('replay').addEventListener('click',function(){first=false; loop();});
   document.getElementById('still').addEventListener('click',still);
-  if(reduce) still(); else loop();
+  addEventListener('resize',function(){
+    var shown=vids.find(v=>v.offsetParent!==null);if(!shown||shown===master)return;
+    master.pause();master=shown;
+    if(running&&!motion.matches){src();startReady();}
+  });
+  function syncPreference(){
+    reduce=motion.matches;
+    if(reduce){still();return;}
+    if(!running)loop();
+  }
+  motion.addEventListener('change',syncPreference);
+  syncPreference();
 })();
 
 
@@ -1238,7 +1244,7 @@ a{color:inherit}
   }
   panels.forEach(function(p){
     p.addEventListener('click',function(e){
-      var t=e.target, a=t.closest&&t.closest('a'); if(a){e.preventDefault();e.stopPropagation();return;}
+      var t=e.target, a=t.closest&&t.closest('a'); if(a){if(a.getAttribute('href')==='#')e.preventDefault();e.stopPropagation();return;}
       var ifo=t.closest('.if3'); if(ifo){ ifo.classList.toggle('on3'); return; }   /* tap shows the note on touch screens */
       /* K 24 Nov 18:43 "the progressive disclosure flow is broken": the subject container is its own level and is never
          closed by another row; the other containers open one at a time among themselves; folding them away closes any

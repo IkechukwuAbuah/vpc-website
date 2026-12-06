@@ -438,7 +438,7 @@ const CALI='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="
 const CHV=d=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="${d<0?'M15 5L8 12L15 19':'M9 5L16 12L9 19'}"/></svg>`;
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const pretty=x=>{const [y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')};
-const whenTxt=v=>String(v).startsWith('date:')?pretty(v.slice(5)):v;
+const whenTxt=(v,year=false)=>String(v).startsWith('date:')?pretty(v.slice(5))+(year?' '+v.slice(5,9):''):v;
 function calGrid(){const t=new Date();t.setHours(0,0,0,0);const b=new Date(t.getFullYear(),t.getMonth()+(S.m.calM||0),1);
  const lead=(b.getDay()+6)%7,days=new Date(b.getFullYear(),b.getMonth()+1,0).getDate(),sel=String(S.m.when).slice(5);
  let c='MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat(lead);
@@ -568,7 +568,7 @@ document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset
 function txt(){var s=S.m,v=function(x){return x&&x!=='Other'?x:''};var L=['Quote request'];
 function add(k,x){if(x!==''&&x!=null)L.push(k+': '+x)}
 add('Pick up at',v(s.port));if(s.kind==='gen'){add('Cargo','General cargo');add('What is it',v(s.what));add('Weight',s.wt?s.wt+' t':'')}else{add('Size',v(s.size));add('How many',s.n)}
-add('Deliver to',v(s.dest));add('When to load',typeof whenTxt==='function'?v(whenTxt(s.when)):v(s.when));add('BL number',v(s.bl));
+add('Deliver to',v(s.dest));add('When to load',typeof whenTxt==='function'?v(whenTxt(s.when,true)):v(s.when));add('BL number',v(s.bl));
 add('Name',v(s.name));add('Company',v(s.co));add('WhatsApp',v(s.wa));add('Email',v(s.em));return L.join('\n')}
 window.mSent=function(lap){var top='<h1 class="h">Finish in <em>WhatsApp.</em></h1><p class="sub">We opened WhatsApp with your request written out. Attach your TDO there if you have one, then press send for a quote.</p>';
 var edit='<button type="button" class="bk" data-medit="1" style="justify-self:start">‹ Edit request</button>';
