@@ -13,6 +13,14 @@ const pages = [
   'proof-of-delivery', 'quote', 'about', 'privacy', 'terms',
 ];
 
+test('legacy Signature Studio paths redirect to staff sign-in', async ({ request }) => {
+  for (const path of ['/signature', '/signature.html']) {
+    const response = await request.get(path + '?brand=haulage', { maxRedirects: 0 });
+    expect(response.status(), path).toBe(307);
+    expect(response.headers().location, path).toBe('https://sign.vpc.com.ng/?brand=haulage');
+  }
+});
+
 /** Copy and scene rules K has set. A match anywhere in visible text or alt text fails. */
 const bannedCopy: { rule: string; pattern: RegExp }[] = [
   { rule: 'No dark or night in copy (the look is a shader)', pattern: /\b(night|dark)\b/i },

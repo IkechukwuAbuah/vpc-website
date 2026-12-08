@@ -10,14 +10,26 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../site/', import.meta.url));
 const port = +(process.argv[2] || 5174);
+const { redirects = [] } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.mp4': 'video/mp4',
   '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
 const text = new Set(['.html', '.css', '.js', '.svg', '.json', '.xml', '.txt']);
 
 createServer((req, res) => {
-  let path;
-  try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
+  let url, path;
+  try {
+    url = new URL(req.url, 'http://x');
+    path = normalize(decodeURIComponent(url.pathname));
+  } catch { res.writeHead(400).end(); return; }
+  const redirect = redirects.find(({ source, has, missing }) => source === url.pathname && !has && !missing);
+  if (redirect) {
+    const status = redirect.statusCode ?? (redirect.permanent === false ? 307 : 308);
+    const separator = redirect.destination.includes('?') ? '&' : '?';
+    const query = url.search ? separator + url.search.slice(1) : '';
+    res.writeHead(status, { Location: redirect.destination + query }).end();
+    return;
+  }
   if (path.endsWith('/')) path += 'index.html';
   let file = join(root, path);
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
