@@ -4,8 +4,8 @@
 // re-verified (Google's guidance for tokens received this way).
 
 import {
-  SESSION_COOKIE, STATE_COOKIE, SESSION_TTL_S, STATE_TTL_S,
-  sign, verify, readCookie, setCookie, clearCookie, randomToken, b64url, fromB64url,
+  SESSION_COOKIE, STATE_COOKIE, SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
+  sign, verify, readCookie, readSession, setCookie, clearCookie, randomToken, b64url, fromB64url,
 } from './session.js';
 
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -19,22 +19,22 @@ export function config(env = process.env) {
     clientSecret: env.GOOGLE_CLIENT_SECRET || '',
     secret: env.SESSION_SECRET || '',
     domains: list(env.ALLOWED_DOMAINS || 'vpc.com.ng'),
-    extraEmails: list(env.ALLOWED_EMAILS),
   };
   const missing = ['clientId', 'clientSecret', 'secret'].filter((k) => !cfg[k]);
   if (missing.length) throw new Error('Missing configuration: ' + missing.join(', '));
+  if (cfg.secret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
+  if (!cfg.domains.length) throw new Error('ALLOWED_DOMAINS must contain a Workspace domain');
   return cfg;
 }
 
 // Only same-site paths may be used as the post-login destination.
 export function safeNext(value) {
-  return typeof value === 'string' && /^\/(?![\/\\])[^\s]*$/.test(value) ? value : '/';
+  return typeof value === 'string' && value.length <= 1024 && /^\/(?![\/\\])[^\s]*$/.test(value) ? value : '/';
 }
 
 export function allowed(claims, cfg) {
   const email = String(claims.email || '').toLowerCase();
   if (claims.email_verified !== true || !email.includes('@')) return false;
-  if (cfg.extraEmails.includes(email)) return true;
   const domain = email.split('@').pop();
   // Workspace accounts carry hd; personal Gmail accounts do not.
   return cfg.domains.includes(domain) && String(claims.hd || '').toLowerCase() === domain;
@@ -61,10 +61,10 @@ function page(status, title, message) {
   return new Response(body, { status, headers: { ...noStore, 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
-function redirect(location, cookies = []) {
+function redirect(location, cookies = [], status = 302) {
   const headers = new Headers({ ...noStore, Location: location });
   for (const c of cookies) headers.append('Set-Cookie', c);
-  return new Response(null, { status: 302, headers });
+  return new Response(null, { status, headers });
 }
 
 export async function login(request, cfg) {
@@ -72,7 +72,7 @@ export async function login(request, cfg) {
   const state = randomToken();
   const nonce = randomToken();
   const verifier = randomToken(48);
-  const cookie = await sign({ state, nonce, verifier, next: safeNext(url.searchParams.get('next')) }, cfg.secret, STATE_TTL_S);
+  const cookie = await sign({ purpose: STATE_PURPOSE, state, nonce, verifier, next: safeNext(url.searchParams.get('next')) }, cfg.secret, STATE_TTL_S);
   const auth = new URL(GOOGLE_AUTH);
   auth.search = new URLSearchParams({
     client_id: cfg.clientId,
@@ -94,11 +94,12 @@ export async function callback(request, cfg, fetchImpl = fetch) {
   const saved = await verify(readCookie(request, STATE_COOKIE), cfg.secret);
   const code = url.searchParams.get('code');
   if (url.searchParams.get('error')) return page(401, 'Sign-in cancelled', 'Google did not complete the sign-in.');
-  if (!saved || !code || url.searchParams.get('state') !== saved.state) {
+  if (saved?.purpose !== STATE_PURPOSE || !code || url.searchParams.get('state') !== saved.state) {
     return page(400, 'Sign-in expired', 'Your sign-in link expired or was opened in another browser. Start again.');
   }
   const res = await fetchImpl(GOOGLE_TOKEN, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       code,
@@ -108,8 +109,8 @@ export async function callback(request, cfg, fetchImpl = fetch) {
       grant_type: 'authorization_code',
       code_verifier: saved.verifier,
     }).toString(),
-  });
-  if (!res.ok) return page(502, 'Sign-in failed', 'Google rejected the sign-in. Start again.');
+  }).catch(() => null);
+  if (!res?.ok) return page(502, 'Sign-in failed', 'Google did not complete the sign-in. Start again.');
   let claims;
   try {
     claims = decodeJwtPayload((await res.json()).id_token);
@@ -117,24 +118,27 @@ export async function callback(request, cfg, fetchImpl = fetch) {
     return page(502, 'Sign-in failed', 'Google sent an unreadable response. Start again.');
   }
   const now = Math.floor(Date.now() / 1000);
-  const genuine = GOOGLE_ISSUERS.has(claims.iss) && claims.aud === cfg.clientId
-    && typeof claims.exp === 'number' && claims.exp > now && claims.nonce === saved.nonce;
+  const genuine = GOOGLE_ISSUERS.has(claims?.iss) && claims.aud === cfg.clientId
+    && Number.isFinite(claims.exp) && claims.exp > now && claims.nonce === saved.nonce;
   if (!genuine) return page(401, 'Sign-in failed', 'The sign-in could not be verified. Start again.');
   if (!allowed(claims, cfg)) {
     return page(403, 'VPC accounts only', 'Signature Studio is for VirgoPoint staff. Sign in with your @vpc.com.ng Google account.');
   }
-  const session = await sign({ email: String(claims.email).toLowerCase(), name: String(claims.name || '') }, cfg.secret, SESSION_TTL_S);
+  const session = await sign({ purpose: SESSION_PURPOSE, email: String(claims.email).toLowerCase(), name: String(claims.name || '') }, cfg.secret, SESSION_TTL_S);
   return redirect(safeNext(saved.next), [setCookie(SESSION_COOKIE, session, SESSION_TTL_S), clearCookie(STATE_COOKIE)]);
 }
 
 export async function me(request, cfg) {
-  const s = await verify(readCookie(request, SESSION_COOKIE), cfg.secret);
+  const s = await readSession(request, cfg.secret);
   if (!s) return Response.json({ error: 'signed_out' }, { status: 401, headers: noStore });
   return Response.json({ email: s.email, name: s.name }, { headers: noStore });
 }
 
-export function logout() {
-  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), clearCookie(STATE_COOKIE)]);
+export function logout(request) {
+  if (request.headers.get('Origin') !== new URL(request.url).origin) {
+    return new Response('Forbidden', { status: 403, headers: noStore });
+  }
+  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), clearCookie(STATE_COOKIE)], 303);
 }
 
 export async function handle(request, env = process.env, fetchImpl = fetch) {
@@ -147,12 +151,13 @@ export async function handle(request, env = process.env, fetchImpl = fetch) {
     console.error(e.message);
     return page(500, 'Not configured', 'Sign-in is not set up yet. Tell the VPC tech team.');
   }
-  if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET' } });
+  const method = path === '/auth/logout' ? 'POST' : 'GET';
+  if (request.method !== method) return new Response('Method not allowed', { status: 405, headers: { ...noStore, Allow: method } });
   switch (path) {
     case '/auth/login': return login(request, cfg);
     case '/auth/callback': return callback(request, cfg, fetchImpl);
     case '/auth/me': return me(request, cfg);
-    case '/auth/logout': return logout();
+    case '/auth/logout': return logout(request);
     default: return new Response('Not found', { status: 404, headers: noStore });
   }
 }

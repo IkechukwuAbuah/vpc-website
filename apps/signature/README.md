@@ -1,7 +1,7 @@
 # Signature Studio (sign.vpc.com.ng)
 
 The staff email-signature maker, behind **Sign in with Google**. Only verified Google Workspace
-accounts on `@vpc.com.ng` get in (plus any addresses listed in `ALLOWED_EMAILS`). The signed-in
+accounts on `@vpc.com.ng` get in. The signed-in
 address fills and locks the email field, so people make signatures with their own address.
 
 The signature logos stay public on `https://vpc.com.ng/brand/email/`, because recipients' mail
@@ -38,12 +38,15 @@ cd apps/signature && npm test
    - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` from step 1
    - `SESSION_SECRET`: a random string of at least 32 characters (`openssl rand -base64 48`)
    - `ALLOWED_DOMAINS`: `vpc.com.ng` (comma-separated if Haulage gets its own domain)
-   - `ALLOWED_EMAILS`: optional, comma-separated extra addresses
 3. **Domain**: add `sign.vpc.com.ng` to the project and create the DNS record Vercel shows.
 4. **Check**: open `https://sign.vpc.com.ng` signed out (goes to Google), sign in with a
-   `@vpc.com.ng` account (Studio opens, email locked), then try a personal Gmail (refused).
-5. **Cut over**: deploy the main site (`vpc-ng`) from this revision. It drops the public
-   `site/signature.html` and redirects `/signature` to `https://sign.vpc.com.ng`. Do this only
-   after step 4 passes, or staff lose the Studio for the gap.
+   `@vpc.com.ng` account (Studio opens, email locked), then try a personal Gmail (refused). Confirm staff in both VPC Capital and Haulage can sign in
+   with their eligible Workspace accounts before redirecting the old Studio.
+5. **Cut over**: after step 4 passes, make a separate main-site release. Remove
+   `site/signature.html` and add temporary redirects for both `/signature` and
+   `/signature.html` to `https://sign.vpc.com.ng/`. Verify the redirects and both public
+   email logo URLs. For rollback, restore the previous `vpc-ng` production deployment.
+
+Until the cutover, the existing Studio at `https://vpc.com.ng/signature` remains available.
 
 Rotating `SESSION_SECRET` signs everyone out, which is the way to force a fresh sign-in.

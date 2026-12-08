@@ -6,6 +6,8 @@ export const SESSION_COOKIE = '__Host-vpcsig';
 export const STATE_COOKIE = '__Host-vpcsig-oauth';
 export const SESSION_TTL_S = 8 * 60 * 60; // one working day
 export const STATE_TTL_S = 10 * 60;
+export const SESSION_PURPOSE = 'studio-session';
+export const STATE_PURPOSE = 'google-oauth-state';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -53,6 +55,12 @@ export async function verify(token, secret, now = Date.now()) {
   }
   if (!payload || typeof payload.exp !== 'number' || payload.exp <= Math.floor(now / 1000)) return null;
   return payload;
+}
+
+export async function readSession(request, secret) {
+  const session = await verify(readCookie(request, SESSION_COOKIE), secret);
+  if (session?.purpose !== SESSION_PURPOSE || typeof session.email !== 'string' || !session.email) return null;
+  return session;
 }
 
 export function readCookie(request, name) {

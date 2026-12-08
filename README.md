@@ -12,9 +12,9 @@ site/                 everything that is served
   proof-of-delivery.html
   quote.html          Get a quote (sends the request to WhatsApp)
   about.html, privacy.html, terms.html
+  signature.html      Email Signature Studio (internal tool)
   img/, trk/, brand/  images, videos and logos
 tests/e2e/            Playwright smoke tests
-apps/signature/       Signature Studio behind VPC Google sign-in (sign.vpc.com.ng); own Vercel project, see its README
 ```
 
 ## Run it
