@@ -3,10 +3,20 @@
 // Web Crypto only, so the same code runs in Routing Middleware and in Functions.
 
 export const SESSION_COOKIE = '__Host-vpcsig';
+const STATE_COOKIE_PREFIX = '__Host-vpcsig-oauth-';
+
 export function stateCookieName(state) {
   return typeof state === 'string' && /^[A-Za-z0-9_-]{43}$/.test(state)
-    ? '__Host-vpcsig-oauth-' + state : null;
+    ? STATE_COOKIE_PREFIX + state : null;
 }
+export function pendingStateCookies(request) {
+  const names = (request.headers.get('Cookie') || '').split(';')
+    .map((part) => part.split('=', 1)[0].trim())
+    .filter((name) => name.startsWith(STATE_COOKIE_PREFIX)
+      && stateCookieName(name.slice(STATE_COOKIE_PREFIX.length)) === name);
+  return [...new Set(names)];
+}
+
 export const SESSION_TTL_S = 8 * 60 * 60; // one working day
 export const STATE_TTL_S = 10 * 60;
 export const SESSION_PURPOSE = 'studio-session';

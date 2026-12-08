@@ -182,3 +182,27 @@ test('two sign-ins started in the same browser complete independently', async ()
     assert.match(cleared, /Max-Age=0/);
   }
 });
+
+
+test('logout clears the session and pending Google sign-ins', async () => {
+  const first = await startLogin();
+  const second = await startLogin();
+  const names = [first, second].map(({ google }) => stateCookieName(google.searchParams.get('state')));
+  const cookie = names.map((name, i) => name + '=' + [first, second][i].stateCookie).join('; ');
+  const response = await handle(new Request(ORIGIN + '/auth/logout', {
+    method: 'POST', headers: { Origin: ORIGIN, Cookie: cookie },
+  }), ENV);
+  for (const name of [SESSION_COOKIE, ...names]) assert.equal(cookieValue(response, name), '');
+});
+
+test('new sign-ins bound the pending cookies for the browser', async () => {
+  const flows = await Promise.all(Array.from({ length: 4 }, () => startLogin()));
+  const cookie = flows.map(({ google, stateCookie }) =>
+    stateCookieName(google.searchParams.get('state')) + '=' + stateCookie).join('; ');
+  const response = await handle(req('/auth/login', cookie), ENV);
+  assert.equal(response.status, 302);
+  const outgoing = response.headers.getSetCookie();
+  assert.equal(outgoing.length, 2);
+  assert.match(outgoing[0], /Max-Age=0/);
+  assert.match(outgoing[1], /Max-Age=600/);
+});

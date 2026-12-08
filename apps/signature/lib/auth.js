@@ -4,13 +4,14 @@
 // re-verified (Google's guidance for tokens received this way).
 
 import {
-  SESSION_COOKIE, stateCookieName, SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
+  SESSION_COOKIE, stateCookieName, pendingStateCookies, SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
   sign, verify, readCookie, readSession, setCookie, clearCookie, randomToken, b64url, fromB64url,
 } from './session.js';
 
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 const GOOGLE_ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
+const MAX_PENDING_SIGN_INS = 4;
 
 export function config(env = process.env) {
   const list = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -86,7 +87,9 @@ export async function login(request, cfg) {
     prompt: 'select_account',
     ...(cfg.domains.length === 1 ? { hd: cfg.domains[0] } : {}),
   }).toString();
-  return redirect(auth.toString(), [setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
+  const pending = pendingStateCookies(request);
+  const evicted = pending.slice(0, Math.max(0, pending.length - MAX_PENDING_SIGN_INS + 1));
+  return redirect(auth.toString(), [...evicted.map(clearCookie), setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
 }
 
 export async function callback(request, cfg, fetchImpl = fetch) {
@@ -140,7 +143,7 @@ export function logout(request) {
   if (request.headers.get('Origin') !== new URL(request.url).origin) {
     return new Response('Forbidden', { status: 403, headers: noStore });
   }
-  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE)], 303);
+  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), ...pendingStateCookies(request).map(clearCookie)], 303);
 }
 
 export async function handle(request, env = process.env, fetchImpl = fetch) {
