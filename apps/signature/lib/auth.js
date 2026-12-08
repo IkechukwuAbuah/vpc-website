@@ -4,7 +4,8 @@
 // re-verified (Google's guidance for tokens received this way).
 
 import {
-  SESSION_COOKIE, stateCookieName, pendingStateCookies, SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
+  SESSION_COOKIE, SIGN_OUT_COOKIE, stateCookieName, pendingStateCookies, newOAuthState, signOutGeneration,
+  SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
   sign, verify, readCookie, readSession, setCookie, clearCookie, randomToken, b64url, fromB64url,
 } from './session.js';
 
@@ -12,7 +13,6 @@ const STUDIO_ORIGIN = 'https://sign.vpc.com.ng';
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 const GOOGLE_ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
-const MAX_PENDING_SIGN_INS = 4;
 
 export function config(env = process.env) {
   const list = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -59,12 +59,14 @@ async function pkceChallenge(verifier) {
 
 const noStore = { 'Cache-Control': 'no-store' };
 
-function page(status, title, message) {
+function page(status, title, message, cookie) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const body = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title>`
     + `<body style="font-family:Arial,sans-serif;color:#0C1931;max-width:520px;margin:15vh auto;padding:0 20px">`
     + `<h1 style="font-size:22px">${esc(title)}</h1><p>${esc(message)}</p><p><a href="/auth/login">Try again with your VPC account</a></p></body>`;
-  return new Response(body, { status, headers: { ...noStore, 'Content-Type': 'text/html; charset=utf-8' } });
+  const headers = new Headers({ ...noStore, 'Content-Type': 'text/html; charset=utf-8' });
+  if (cookie) headers.set('Set-Cookie', cookie);
+  return new Response(body, { status, headers });
 }
 
 function redirect(location, cookies = [], status = 302) {
@@ -80,10 +82,10 @@ export async function login(request, cfg) {
     canonical.searchParams.set('next', safeNext(url.searchParams.get('next')));
     return redirect(canonical.toString());
   }
-  const state = randomToken();
+  const state = newOAuthState(request);
   const nonce = randomToken();
   const verifier = randomToken(48);
-  const cookie = await sign({ purpose: STATE_PURPOSE, state, nonce, verifier, next: safeNext(url.searchParams.get('next')) }, cfg.secret, STATE_TTL_S);
+  const cookie = await sign({ purpose: STATE_PURPOSE, generation: signOutGeneration(request), state, nonce, verifier, next: safeNext(url.searchParams.get('next')) }, cfg.secret, STATE_TTL_S);
   const auth = new URL(GOOGLE_AUTH);
   auth.search = new URLSearchParams({
     client_id: cfg.clientId,
@@ -97,9 +99,7 @@ export async function login(request, cfg) {
     prompt: 'select_account',
     ...(cfg.domains.length === 1 ? { hd: cfg.domains[0] } : {}),
   }).toString();
-  const pending = pendingStateCookies(request);
-  const evicted = pending.slice(0, Math.max(0, pending.length - MAX_PENDING_SIGN_INS + 1));
-  return redirect(auth.toString(), [...evicted.map(clearCookie), setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
+  return redirect(auth.toString(), [setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
 }
 
 export async function callback(request, cfg, fetchImpl = fetch) {
@@ -109,8 +109,12 @@ export async function callback(request, cfg, fetchImpl = fetch) {
   const stateCookie = stateCookieName(state);
   const saved = stateCookie ? await verify(readCookie(request, stateCookie), cfg.secret) : null;
   const code = url.searchParams.get('code');
-  if (url.searchParams.get('error')) return page(401, 'Sign-in cancelled', 'Google did not complete the sign-in.');
-  if (saved?.purpose !== STATE_PURPOSE || !code || state !== saved.state) {
+  const validState = saved?.purpose === STATE_PURPOSE && state === saved.state
+    && saved.generation === signOutGeneration(request);
+  if (url.searchParams.get('error')) {
+    return page(401, 'Sign-in cancelled', 'Google did not complete the sign-in.', validState ? clearCookie(stateCookie) : null);
+  }
+  if (!validState || !code) {
     return page(400, 'Sign-in expired', 'Your sign-in link expired or was opened in another browser. Start again.');
   }
   const res = await fetchImpl(GOOGLE_TOKEN, {
@@ -140,7 +144,7 @@ export async function callback(request, cfg, fetchImpl = fetch) {
   if (!allowed(claims, cfg)) {
     return page(403, 'VPC accounts only', 'Signature Studio is for VirgoPoint staff. Sign in with your @vpc.com.ng Google account.');
   }
-  const session = await sign({ purpose: SESSION_PURPOSE, email: String(claims.email).toLowerCase(), name: String(claims.name || '') }, cfg.secret, SESSION_TTL_S);
+  const session = await sign({ purpose: SESSION_PURPOSE, generation: saved.generation, email: String(claims.email).toLowerCase(), name: String(claims.name || '') }, cfg.secret, SESSION_TTL_S);
   return redirect(safeNext(saved.next), [setCookie(SESSION_COOKIE, session, SESSION_TTL_S), clearCookie(stateCookie)]);
 }
 
@@ -154,7 +158,8 @@ export function logout(request) {
   if (request.headers.get('Origin') !== new URL(request.url).origin) {
     return new Response('Forbidden', { status: 403, headers: noStore });
   }
-  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), ...pendingStateCookies(request).map(clearCookie)], 303);
+  const generation = setCookie(SIGN_OUT_COOKIE, randomToken(), SESSION_TTL_S + STATE_TTL_S);
+  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), generation, ...pendingStateCookies(request).map(clearCookie)], 303);
 }
 
 export async function handle(request, env = process.env, fetchImpl = fetch) {

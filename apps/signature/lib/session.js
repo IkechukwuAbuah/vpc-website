@@ -3,18 +3,30 @@
 // Web Crypto only, so the same code runs in Routing Middleware and in Functions.
 
 export const SESSION_COOKIE = '__Host-vpcsig';
+export const SIGN_OUT_COOKIE = '__Host-vpcsig-sign-out';
 const STATE_COOKIE_PREFIX = '__Host-vpcsig-oauth-';
+const STATE_SLOTS = ['0', '1', '2', '3'];
 
 export function stateCookieName(state) {
-  return typeof state === 'string' && /^[A-Za-z0-9_-]{43}$/.test(state)
-    ? STATE_COOKIE_PREFIX + state : null;
+  return typeof state === 'string' && /^[0-3]\.[A-Za-z0-9_-]{43}$/.test(state)
+    ? STATE_COOKIE_PREFIX + state[0] : null;
 }
+
 export function pendingStateCookies(request) {
-  const names = (request.headers.get('Cookie') || '').split(';')
-    .map((part) => part.split('=', 1)[0].trim())
-    .filter((name) => name.startsWith(STATE_COOKIE_PREFIX)
-      && stateCookieName(name.slice(STATE_COOKIE_PREFIX.length)) === name);
-  return [...new Set(names)];
+  return STATE_SLOTS.map((slot) => STATE_COOKIE_PREFIX + slot)
+    .filter((name) => readCookie(request, name) !== null);
+}
+
+export function newOAuthState(request) {
+  const pending = new Set(pendingStateCookies(request));
+  const vacant = STATE_SLOTS.filter((slot) => !pending.has(STATE_COOKIE_PREFIX + slot));
+  const slots = vacant.length ? vacant : STATE_SLOTS;
+  const slot = slots[crypto.getRandomValues(new Uint8Array(1))[0] % slots.length];
+  return slot + '.' + randomToken();
+}
+
+export function signOutGeneration(request) {
+  return readCookie(request, SIGN_OUT_COOKIE) ?? '';
 }
 
 export const SESSION_TTL_S = 8 * 60 * 60; // one working day
@@ -72,7 +84,8 @@ export async function verify(token, secret, now = Date.now()) {
 
 export async function readSession(request, secret) {
   const session = await verify(readCookie(request, SESSION_COOKIE), secret);
-  if (session?.purpose !== SESSION_PURPOSE || typeof session.email !== 'string' || !session.email) return null;
+  if (session?.purpose !== SESSION_PURPOSE || typeof session.email !== 'string' || !session.email
+    || session.generation !== signOutGeneration(request)) return null;
   return session;
 }
 
