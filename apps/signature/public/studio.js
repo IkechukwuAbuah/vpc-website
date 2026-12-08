@@ -35,23 +35,41 @@ function render(){let h=vpcSignature(data());for(const k in EMBED){h=h.split(LOG
 document.querySelectorAll('#f input,#f select').forEach(el=>el.addEventListener('input',render));
 function say(t){$('status').textContent=t;}
 function missing(){if(!verifiedEmail)return true;const m=[['name','name'],['title','role']].filter(([id])=>!$(id).value.trim());if(!m.length)return false;const w=m.map(x=>x[1]);say('Add your '+(w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0])+' first.');$(m[0][0]).focus();return true;}
-$('copy').addEventListener('click',async()=>{if(missing())return;const html=vpcSignature(data());
+$('copy').addEventListener('click',async()=>{if(missing()||!await confirmAccount())return;const html=vpcSignature(data());
  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([$('out').innerText],{type:'text/plain'})})]);say('Copied. Paste it into your email signature settings.');}
  catch(e){const tmp=document.createElement('div');tmp.innerHTML=html;tmp.style.cssText='position:fixed;left:-9999px;top:0;background:#fff';document.body.appendChild(tmp);const r=document.createRange();r.selectNodeContents(tmp);const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy');}catch(_){}s.removeAllRanges();tmp.remove();say(ok?'Copied. Paste it into your email signature settings.':'Copying is blocked here. Use Copy HTML code instead.');}});
-$('copyhtml').addEventListener('click',async()=>{if(missing())return;const html=vpcSignature(data());try{await navigator.clipboard.writeText(html);say('HTML code copied.');}catch(e){const t=$('ta');t.value=html;t.select();say('Press Ctrl/Cmd + C to copy the HTML code.');}});
+$('copyhtml').addEventListener('click',async()=>{if(missing()||!await confirmAccount())return;const html=vpcSignature(data());try{await navigator.clipboard.writeText(html);say('HTML code copied.');}catch(e){const t=$('ta');t.value=html;t.select();say('Press Ctrl/Cmd + C to copy the HTML code.');}});
+
+async function currentAccount() {
+  const response = await fetch('/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+  if (response.status === 401) {
+    location.replace('/auth/login');
+    return null;
+  }
+  if (!response.ok) throw new Error('Account unavailable');
+  const account = await response.json();
+  if (typeof account?.email !== 'string' || !account.email) throw new Error('Account unavailable');
+  return account;
+}
+
+async function confirmAccount() {
+  try {
+    const account = await currentAccount();
+    if (!account) return false;
+    if (account.email === verifiedEmail) return true;
+    location.reload();
+  } catch {
+    say('Could not verify your VPC account. Try copying again.');
+  }
+  return false;
+}
 
 // Use the server-confirmed email for both the preview and the copied signature.
 async function loadAccount() {
   const status = $('who');
   try {
-    const response = await fetch('/auth/me', { credentials: 'same-origin', cache: 'no-store' });
-    if (response.status === 401) {
-      location.replace('/auth/login');
-      return;
-    }
-    if (!response.ok) throw new Error('Account unavailable');
-    const me = await response.json();
-    if (typeof me?.email !== 'string' || !me.email) throw new Error('Account unavailable');
+    const me = await currentAccount();
+    if (!me) return;
     verifiedEmail = me.email;
     $('email').value = verifiedEmail;
     if (me.name && !$('name').value) $('name').value = me.name;

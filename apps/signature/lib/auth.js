@@ -4,7 +4,7 @@
 // re-verified (Google's guidance for tokens received this way).
 
 import {
-  SESSION_COOKIE, STATE_COOKIE, SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
+  SESSION_COOKIE, stateCookieName, SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
   sign, verify, readCookie, readSession, setCookie, clearCookie, randomToken, b64url, fromB64url,
 } from './session.js';
 
@@ -86,15 +86,17 @@ export async function login(request, cfg) {
     prompt: 'select_account',
     ...(cfg.domains.length === 1 ? { hd: cfg.domains[0] } : {}),
   }).toString();
-  return redirect(auth.toString(), [setCookie(STATE_COOKIE, cookie, STATE_TTL_S)]);
+  return redirect(auth.toString(), [setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
 }
 
 export async function callback(request, cfg, fetchImpl = fetch) {
   const url = new URL(request.url);
-  const saved = await verify(readCookie(request, STATE_COOKIE), cfg.secret);
+  const state = url.searchParams.get('state');
+  const stateCookie = stateCookieName(state);
+  const saved = stateCookie ? await verify(readCookie(request, stateCookie), cfg.secret) : null;
   const code = url.searchParams.get('code');
   if (url.searchParams.get('error')) return page(401, 'Sign-in cancelled', 'Google did not complete the sign-in.');
-  if (saved?.purpose !== STATE_PURPOSE || !code || url.searchParams.get('state') !== saved.state) {
+  if (saved?.purpose !== STATE_PURPOSE || !code || state !== saved.state) {
     return page(400, 'Sign-in expired', 'Your sign-in link expired or was opened in another browser. Start again.');
   }
   const res = await fetchImpl(GOOGLE_TOKEN, {
@@ -125,7 +127,7 @@ export async function callback(request, cfg, fetchImpl = fetch) {
     return page(403, 'VPC accounts only', 'Signature Studio is for VirgoPoint staff. Sign in with your @vpc.com.ng Google account.');
   }
   const session = await sign({ purpose: SESSION_PURPOSE, email: String(claims.email).toLowerCase(), name: String(claims.name || '') }, cfg.secret, SESSION_TTL_S);
-  return redirect(safeNext(saved.next), [setCookie(SESSION_COOKIE, session, SESSION_TTL_S), clearCookie(STATE_COOKIE)]);
+  return redirect(safeNext(saved.next), [setCookie(SESSION_COOKIE, session, SESSION_TTL_S), clearCookie(stateCookie)]);
 }
 
 export async function me(request, cfg) {
@@ -138,7 +140,7 @@ export function logout(request) {
   if (request.headers.get('Origin') !== new URL(request.url).origin) {
     return new Response('Forbidden', { status: 403, headers: noStore });
   }
-  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), clearCookie(STATE_COOKIE)], 303);
+  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE)], 303);
 }
 
 export async function handle(request, env = process.env, fetchImpl = fetch) {

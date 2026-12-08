@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, safeNext, allowed } from '../lib/auth.js';
-import { sign, verify, b64url, SESSION_COOKIE, STATE_COOKIE, SESSION_PURPOSE } from '../lib/session.js';
+import { sign, verify, b64url, SESSION_COOKIE, stateCookieName, SESSION_PURPOSE } from '../lib/session.js';
 import { gate } from '../lib/gate.js';
 
 const ENV = {
@@ -22,7 +22,7 @@ async function startLogin(next = '/') {
   const res = await handle(req('/auth/login?next=' + encodeURIComponent(next)), ENV);
   assert.equal(res.status, 302);
   const google = new URL(res.headers.get('location'));
-  return { google, stateCookie: cookieValue(res, STATE_COOKIE), res };
+  return { google, stateCookie: cookieValue(res, stateCookieName(google.searchParams.get('state'))), res };
 }
 
 function googleReturns(claims, capture = {}) {
@@ -43,7 +43,7 @@ function goodClaims(google, extra = {}) {
 
 async function finish(google, stateCookie, claims, capture) {
   const cb = `/auth/callback?code=abc&state=${google.searchParams.get('state')}`;
-  return handle(req(cb, `${STATE_COOKIE}=${stateCookie}`), ENV, googleReturns(claims, capture));
+  return handle(req(cb, `${stateCookieName(google.searchParams.get('state'))}=${stateCookie}`), ENV, googleReturns(claims, capture));
 }
 
 test('login sends the user to Google with PKCE, state, nonce and the vpc.com.ng hint', async () => {
@@ -55,7 +55,7 @@ test('login sends the user to Google with PKCE, state, nonce and the vpc.com.ng 
   assert.ok(google.searchParams.get('state') && google.searchParams.get('nonce'));
   assert.ok(stateCookie);
   const set = res.headers.getSetCookie().join('\n');
-  assert.match(set, /__Host-vpcsig-oauth=.*HttpOnly; Secure; SameSite=Lax/);
+  assert.match(set, /__Host-vpcsig-oauth-[A-Za-z0-9_-]+=.*HttpOnly; Secure; SameSite=Lax/);
 });
 
 test('a VPC Workspace account gets a session and lands on the studio', async () => {
@@ -91,7 +91,7 @@ for (const [label, extra, status] of [
 
 test('rejects a callback whose state does not match the browser cookie', async () => {
   const { google, stateCookie } = await startLogin();
-  const res = await handle(req('/auth/callback?code=abc&state=forged', `${STATE_COOKIE}=${stateCookie}`), ENV, googleReturns(goodClaims(google)));
+  const res = await handle(req('/auth/callback?code=abc&state=forged', `${stateCookieName(google.searchParams.get('state'))}=${stateCookie}`), ENV, googleReturns(goodClaims(google)));
   assert.equal(res.status, 400);
 });
 
@@ -166,4 +166,19 @@ test('outside origins cannot sign out a session', async () => {
   }), ENV);
   assert.equal(res.status, 403);
   assert.equal(res.headers.getSetCookie().length, 0);
+});
+
+test('two sign-ins started in the same browser complete independently', async () => {
+  const first = await startLogin();
+  const second = await startLogin();
+  const incomingCookies = [first, second].map(({ google, stateCookie }) =>
+    stateCookieName(google.searchParams.get('state')) + '=' + stateCookie).join('; ');
+  for (const { google } of [first, second]) {
+    const state = google.searchParams.get('state');
+    const response = await handle(req('/auth/callback?code=abc&state=' + state, incomingCookies), ENV, googleReturns(goodClaims(google)));
+    assert.equal(response.status, 302);
+    assert.ok(cookieValue(response, SESSION_COOKIE));
+    const cleared = response.headers.getSetCookie().find((cookie) => cookie.startsWith(stateCookieName(state) + '=;'));
+    assert.match(cleared, /Max-Age=0/);
+  }
 });

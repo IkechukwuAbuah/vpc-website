@@ -3,7 +3,10 @@
 // Web Crypto only, so the same code runs in Routing Middleware and in Functions.
 
 export const SESSION_COOKIE = '__Host-vpcsig';
-export const STATE_COOKIE = '__Host-vpcsig-oauth';
+export function stateCookieName(state) {
+  return typeof state === 'string' && /^[A-Za-z0-9_-]{43}$/.test(state)
+    ? '__Host-vpcsig-oauth-' + state : null;
+}
 export const SESSION_TTL_S = 8 * 60 * 60; // one working day
 export const STATE_TTL_S = 10 * 60;
 export const SESSION_PURPOSE = 'studio-session';
