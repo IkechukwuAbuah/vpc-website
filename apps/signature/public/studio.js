@@ -35,10 +35,57 @@ function render(){let h=vpcSignature(data());for(const k in EMBED){h=h.split(LOG
 document.querySelectorAll('#f input,#f select').forEach(el=>el.addEventListener('input',render));
 function say(t){$('status').textContent=t;}
 function missing(){if(!verifiedEmail)return true;const m=[['name','name'],['title','role']].filter(([id])=>!$(id).value.trim());if(!m.length)return false;const w=m.map(x=>x[1]);say('Add your '+(w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0])+' first.');$(m[0][0]).focus();return true;}
-$('copy').addEventListener('click',async()=>{if(missing()||!await confirmAccount())return;const html=vpcSignature(data());
- try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([$('out').innerText],{type:'text/plain'})})]);say('Copied. Paste it into your email signature settings.');}
- catch(e){const tmp=document.createElement('div');tmp.innerHTML=html;tmp.style.cssText='position:fixed;left:-9999px;top:0;background:#fff';document.body.appendChild(tmp);const r=document.createRange();r.selectNodeContents(tmp);const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy');}catch(_){}s.removeAllRanges();tmp.remove();say(ok?'Copied. Paste it into your email signature settings.':'Copying is blocked here. Use Copy HTML code instead.');}});
-$('copyhtml').addEventListener('click',async()=>{if(missing()||!await confirmAccount())return;const html=vpcSignature(data());try{await navigator.clipboard.writeText(html);say('HTML code copied.');}catch(e){const t=$('ta');t.value=html;t.select();say('Press Ctrl/Cmd + C to copy the HTML code.');}});
+async function copySignature(asCode) {
+  if (missing()) return;
+  const html = vpcSignature(data());
+  const plain = $('out').innerText;
+  const permitted = confirmAccount();
+  const blob = (content, type) => {
+    const pending = permitted.then((ok) => {
+      if (!ok) throw new Error('Account not verified');
+      return new Blob([content], { type });
+    });
+    // Some browsers reject the clipboard operation before requesting the data.
+    pending.catch(() => {});
+    return pending;
+  };
+
+  try {
+    const formats = asCode
+      ? { 'text/plain': blob(html, 'text/plain') }
+      : { 'text/html': blob(html, 'text/html'), 'text/plain': blob(plain, 'text/plain') };
+    // Enter the clipboard API during the click. The data waits for the account check.
+    await navigator.clipboard.write([new ClipboardItem(formats)]);
+    say(asCode ? 'HTML code copied.' : 'Copied. Paste it into your email signature settings.');
+  } catch {
+    if (!await permitted) return;
+    if (asCode) {
+      const text = $('ta');
+      text.value = html;
+      text.select();
+      say('Press Ctrl/Cmd + C to copy the HTML code.');
+      return;
+    }
+
+    const preview = document.createElement('div');
+    preview.innerHTML = html;
+    preview.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff';
+    document.body.appendChild(preview);
+    const range = document.createRange();
+    range.selectNodeContents(preview);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    selection.removeAllRanges();
+    preview.remove();
+    say(copied ? 'Copied. Paste it into your email signature settings.' : 'Copying is blocked here. Use Copy HTML code instead.');
+  }
+}
+
+$('copy').addEventListener('click', () => copySignature(false));
+$('copyhtml').addEventListener('click', () => copySignature(true));
 
 async function currentAccount() {
   const response = await fetch('/auth/me', { credentials: 'same-origin', cache: 'no-store' });
