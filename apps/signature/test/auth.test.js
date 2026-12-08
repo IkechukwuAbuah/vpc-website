@@ -208,6 +208,19 @@ test('a browser with four pending sign-ins cannot start another', async () => {
   assert.deepEqual(response.headers.getSetCookie(), []);
 });
 
+test('late OAuth cookies from before logout do not block a fresh sign-in', async () => {
+  const pending = await Promise.all(Array.from({ length: 4 }, () => startLogin()));
+  const logout = await handle(new Request(ORIGIN + '/auth/logout', {
+    method: 'POST', headers: { Origin: ORIGIN },
+  }), ENV);
+  const generation = cookieValue(logout, SIGN_OUT_COOKIE);
+  const names = pending.map((flow) => stateCookieName(flow.google.searchParams.get('state')));
+  const cookies = pending.map((flow, i) => `${names[i]}=${flow.stateCookie}`);
+  cookies.push(`${SIGN_OUT_COOKIE}=${generation}`);
+  const fresh = await startLogin('/', cookies.join('; '));
+  for (const name of names) assert.equal(cookieValue(fresh.res, name), '');
+});
+
 test('cancelling a matching Google attempt clears its cookie', async () => {
   const { google, stateCookie } = await startLogin();
   const state = google.searchParams.get('state');
@@ -255,6 +268,11 @@ test('a callback from before sign-out cannot replace a new session', async () =>
   assert.deepEqual(await me.json(), { email: 'ada@vpc.com.ng', name: 'Ada Obi' });
   assert.ok(await verify(active, ENV.SESSION_SECRET, Date.now() + (SESSION_TTL_S - 2) * 1000));
   assert.equal(await verify(active, ENV.SESSION_SECRET, Date.now() + SESSION_TTL_S * 1000), null);
+  const signOut = await handle(new Request(ORIGIN + '/auth/logout', {
+    method: 'POST', headers: { Origin: ORIGIN, Cookie: browserCookies },
+  }), ENV);
+  assert.equal(cookieValue(signOut, SESSION_COOKIE), '');
+  assert.equal(cookieValue(signOut, freshName), '');
 });
 
 test('alias sign-in moves to the registered Studio origin before starting Google sign-in', async () => {

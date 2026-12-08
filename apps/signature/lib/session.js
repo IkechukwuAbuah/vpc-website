@@ -12,9 +12,19 @@ export function stateCookieName(state) {
 }
 
 export function pendingStateCookies(request) {
-  return (request.headers.get('cookie') || '').split(';')
-    .map((part) => part.split('=', 1)[0].trim())
+  return cookieNames(request)
     .filter((name) => name.startsWith(STATE_COOKIE_PREFIX) && RANDOM_TOKEN.test(name.slice(STATE_COOKIE_PREFIX.length)));
+}
+
+export function sessionCookies(request) {
+  const prefix = `${SESSION_COOKIE}-`;
+  return cookieNames(request)
+    .filter((name) => name === SESSION_COOKIE || (name.startsWith(prefix) && RANDOM_TOKEN.test(name.slice(prefix.length))));
+}
+
+function cookieNames(request) {
+  return (request.headers.get('cookie') || '').split(';')
+    .map((part) => part.split('=', 1)[0].trim());
 }
 
 export function signOutGeneration(request) {

@@ -4,7 +4,7 @@
 // re-verified (Google's guidance for tokens received this way).
 
 import {
-  SIGN_OUT_COOKIE, stateCookieName, pendingStateCookies, sessionCookieName, signOutGeneration,
+  SIGN_OUT_COOKIE, stateCookieName, pendingStateCookies, sessionCookieName, sessionCookies, signOutGeneration,
   SESSION_TTL_S, STATE_TTL_S, SESSION_PURPOSE, STATE_PURPOSE,
   sign, verify, readCookie, readSession, setCookie, clearCookie, randomToken, b64url, fromB64url,
 } from './session.js';
@@ -66,7 +66,9 @@ function page(status, title, message, cookie) {
     + `<body style="font-family:Arial,sans-serif;color:#0C1931;max-width:520px;margin:15vh auto;padding:0 20px">`
     + `<h1 style="font-size:22px">${esc(title)}</h1><p>${esc(message)}</p><p><a href="/auth/login">Try again with your VPC account</a></p></body>`;
   const headers = new Headers({ ...noStore, 'Content-Type': 'text/html; charset=utf-8' });
-  if (cookie) headers.set('Set-Cookie', cookie);
+  for (const value of Array.isArray(cookie) ? cookie : [cookie]) {
+    if (value) headers.append('Set-Cookie', value);
+  }
   return new Response(body, { status, headers });
 }
 
@@ -83,11 +85,22 @@ export async function login(request, cfg) {
     canonical.searchParams.set('next', safeNext(url.searchParams.get('next')));
     return redirect(canonical.toString());
   }
-  if (pendingStateCookies(request).length >= 4) {
-    return page(429, 'Too many sign-ins', 'Finish an open Google sign-in or wait ten minutes, then try again.');
-  }
   const generation = signOutGeneration(request);
-  if (!sessionCookieName(generation)) return page(400, 'Sign-in could not be completed', 'Clear the Studio cookies and try again.');
+  const activeSession = sessionCookieName(generation);
+  if (!activeSession) return page(400, 'Sign-in could not be completed', 'Clear the Studio cookies and try again.');
+  const staleCookies = sessionCookies(request).filter((name) => name !== activeSession).map(clearCookie);
+  let pending = 0;
+  for (const name of pendingStateCookies(request)) {
+    const saved = await verify(readCookie(request, name), cfg.secret);
+    if (saved?.purpose === STATE_PURPOSE && saved.generation === generation && stateCookieName(saved.state) === name) {
+      pending++;
+    } else {
+      staleCookies.push(clearCookie(name));
+    }
+  }
+  if (pending >= 4) {
+    return page(429, 'Too many sign-ins', 'Finish an open Google sign-in or wait ten minutes, then try again.', staleCookies);
+  }
   const state = randomToken();
   const nonce = randomToken();
   const verifier = randomToken(48);
@@ -105,7 +118,7 @@ export async function login(request, cfg) {
     prompt: 'select_account',
     ...(cfg.domains.length === 1 ? { hd: cfg.domains[0] } : {}),
   }).toString();
-  return redirect(auth.toString(), [setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
+  return redirect(auth.toString(), [...staleCookies, setCookie(stateCookieName(state), cookie, STATE_TTL_S)]);
 }
 
 export async function callback(request, cfg, fetchImpl = fetch) {
@@ -169,8 +182,9 @@ export function logout(request) {
   }
   const generation = setCookie(SIGN_OUT_COOKIE, randomToken());
   const sessionCookie = sessionCookieName(signOutGeneration(request));
-  const cookies = [generation, ...pendingStateCookies(request).map(clearCookie)];
-  if (sessionCookie) cookies.push(clearCookie(sessionCookie));
+  const cookiesToClear = new Set([...sessionCookies(request), ...pendingStateCookies(request)]);
+  if (sessionCookie) cookiesToClear.add(sessionCookie);
+  const cookies = [generation, ...Array.from(cookiesToClear, clearCookie)];
   return redirect('/auth/signed-out', cookies, 303);
 }
 
