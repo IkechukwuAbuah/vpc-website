@@ -8,6 +8,7 @@ import {
   sign, verify, readCookie, readSession, setCookie, clearCookie, randomToken, b64url, fromB64url,
 } from './session.js';
 
+const STUDIO_ORIGIN = 'https://sign.vpc.com.ng';
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 const GOOGLE_ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
@@ -30,7 +31,10 @@ export function config(env = process.env) {
 
 // Only same-site paths may be used as the post-login destination.
 export function safeNext(value) {
-  return typeof value === 'string' && value.length <= 1024 && /^\/(?![\/\\])[^\s]*$/.test(value) ? value : '/';
+  if (typeof value !== 'string' || !value.startsWith('/') || value.length > 1024) return '/';
+  const url = new URL(value, STUDIO_ORIGIN);
+  if (url.origin !== STUDIO_ORIGIN || url.pathname.startsWith('//')) return '/';
+  return url.pathname + url.search + url.hash;
 }
 
 export function allowed(claims, cfg) {
@@ -70,6 +74,11 @@ function redirect(location, cookies = [], status = 302) {
 
 export async function login(request, cfg) {
   const url = new URL(request.url);
+  if (url.origin !== STUDIO_ORIGIN) {
+    const canonical = new URL('/auth/login', STUDIO_ORIGIN);
+    canonical.searchParams.set('next', safeNext(url.searchParams.get('next')));
+    return redirect(canonical.toString());
+  }
   const state = randomToken();
   const nonce = randomToken();
   const verifier = randomToken(48);
@@ -77,7 +86,7 @@ export async function login(request, cfg) {
   const auth = new URL(GOOGLE_AUTH);
   auth.search = new URLSearchParams({
     client_id: cfg.clientId,
-    redirect_uri: `${url.origin}/auth/callback`,
+    redirect_uri: `${STUDIO_ORIGIN}/auth/callback`,
     response_type: 'code',
     scope: 'openid email profile',
     state,
@@ -94,6 +103,7 @@ export async function login(request, cfg) {
 
 export async function callback(request, cfg, fetchImpl = fetch) {
   const url = new URL(request.url);
+  if (url.origin !== STUDIO_ORIGIN) return page(400, 'Sign-in could not be completed', 'Start again at sign.vpc.com.ng.');
   const state = url.searchParams.get('state');
   const stateCookie = stateCookieName(state);
   const saved = stateCookie ? await verify(readCookie(request, stateCookie), cfg.secret) : null;
@@ -110,7 +120,7 @@ export async function callback(request, cfg, fetchImpl = fetch) {
       code,
       client_id: cfg.clientId,
       client_secret: cfg.clientSecret,
-      redirect_uri: `${url.origin}/auth/callback`,
+      redirect_uri: `${STUDIO_ORIGIN}/auth/callback`,
       grant_type: 'authorization_code',
       code_verifier: saved.verifier,
     }).toString(),

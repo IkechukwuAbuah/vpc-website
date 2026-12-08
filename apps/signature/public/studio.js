@@ -60,6 +60,11 @@ async function copySignature(asCode) {
   } catch {
     if (!await permitted) return;
     if (asCode) {
+      try {
+        await navigator.clipboard.writeText(html);
+        say('HTML code copied.');
+        return;
+      } catch {}
       const text = $('ta');
       text.value = html;
       text.select();
