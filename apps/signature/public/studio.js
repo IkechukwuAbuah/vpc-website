@@ -1,80 +1,3 @@
-<!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VPC Signature Studio</title>
-<meta name="robots" content="noindex">
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,300&display=swap">
-<style>
-/* Layout: form column left, live email preview right; stacks on phones. */
-:root{--bg:#F4F6F9;--panel:#FFFFFF;--ink:#0C1931;--muted:#5A6680;--line:#DCE1EA;--accent:#E40028;--accent-ink:#FFFFFF;--focus:#2D3BE4;--ok:#1E8F28;
---display:"Fraunces",Georgia,serif;--sans:"Manrope","Helvetica Neue",Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1931;--panel:#14223F;--ink:#F4F6F9;--muted:#A9B3C6;--line:#2A3A5C;--accent:#FF3355;--accent-ink:#0C1931;--focus:#C6CAF4;--ok:#5BD26A;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0C1931;--panel:#14223F;--ink:#F4F6F9;--muted:#A9B3C6;--line:#2A3A5C;--accent:#FF3355;--accent-ink:#0C1931;--focus:#C6CAF4;--ok:#5BD26A;color-scheme:dark}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
-.wrap{max-width:1120px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px}
-h1{font-family:var(--display);font-style:italic;font-weight:300;font-size:clamp(30px,5vw,44px);line-height:1.05;text-wrap:balance}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-.lede{color:var(--muted);max-width:60ch}
-.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:860px){.grid{grid-template-columns:1fr}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
-form{display:grid;gap:14px}
-label{display:grid;gap:6px;font-size:13px;font-weight:600}
-label span{font-weight:400;color:var(--muted)}
-input,select,button,.panel{box-sizing:border-box}
-input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
-input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0}
-.seg label{display:block;text-align:center;padding:10px;cursor:pointer;font-weight:600}
-.seg input:checked+label{background:var(--ink);color:var(--bg)}
-.mail{background:#FFFFFF;border-radius:12px;border:1px solid var(--line);overflow:hidden}
-.mailbar{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid #E7EAF0;background:#F7F8FB;color:#5A6680;font-size:12px}
-.mailbody{padding:28px 28px 32px;color:#0C1931;font-family:Arial,sans-serif;font-size:14px;overflow-x:auto}
-.mailbody p{margin:0 0 18px}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-button{font:inherit;font-weight:700;border-radius:999px;padding:11px 18px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.status{min-height:22px;font-size:13px;color:var(--ok);margin-top:8px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
-@media (max-width:860px){.steps{grid-template-columns:1fr}}
-.steps h3{font-size:14px;margin-bottom:6px}
-.steps ol{padding-left:18px;color:var(--muted);font-size:13.5px;display:grid;gap:4px}
-.note{font-size:12.5px;color:var(--muted);margin-top:12px}
-textarea{position:absolute;left:-9999px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-<div class="wrap">
-<header><div><div class="eyebrow">VirgoPoint Capital · Team kit</div><h1>Signature Studio</h1></div>
-<p class="lede">Type your name and role, copy, then paste into Gmail or Outlook. Every signature follows the brand: your company's emblem, navy type and one red rule. Nothing else.</p></header>
-<div class="grid">
-<div class="panel"><form id="f" autocomplete="off">
- <div class="seg" role="radiogroup" aria-label="Company"><input type="radio" name="brand" id="b-vpc" value="vpc" checked><label for="b-vpc">VirgoPoint Capital</label><input type="radio" name="brand" id="b-h" value="haulage"><label for="b-h">VirgoPoint Haulage</label></div>
- <label for="name">Full name<input id="name" placeholder="Your full name"></label>
- <label for="title">Role<input id="title" placeholder="Your role"></label>
- <label for="phone">Office or main line<input id="phone" placeholder="+234 …" inputmode="tel"></label>
- <label for="mobile">Mobile <span>optional</span><input id="mobile" inputmode="tel"></label>
- <label for="email">Email<input id="email" placeholder="you@vpc.com.ng" type="email"></label>
- <label for="linkedin">LinkedIn URL <span>optional</span><input id="linkedin" placeholder="https://www.linkedin.com/in/…"></label>
- <label for="address">Office<select id="address"><option value="11 Orimolade Crescent, off Adeniyi Jones, Ikeja, Lagos">Ikeja · registered office</option><option value="40/41 Ajose Bus Stop, Owode Ibeshe Road, Ikorodu, Lagos">Ikorodu · operations yard</option><option value="">Leave off</option></select></label>
-</form></div>
-<div>
- <div class="mail" aria-label="Email preview"><div class="mailbar">New message · preview</div>
- <div class="mailbody"><p>Good morning team,</p><p>Please find the updated schedule attached.</p><p>Best,</p><div id="out"></div></div></div>
- <div class="actions"><button class="primary" id="copy" type="button">Copy signature</button><button id="copyhtml" type="button">Copy HTML code</button></div>
- <div class="status" id="status" role="status" aria-live="polite"></div>
- <p class="note">The preview uses a built-in copy of the logo. The copied signature links to the hosted logo, which Gmail and Outlook load for your recipients.</p>
-</div></div>
-<div class="steps">
- <div class="panel"><h3>Gmail</h3><ol><li>Settings (gear) → See all settings.</li><li>General → Signature → Create new.</li><li>Click in the box and paste (Ctrl/Cmd + V).</li><li>Set it as default for new emails and replies. Save changes.</li></ol></div>
- <div class="panel"><h3>Outlook</h3><ol><li>Settings → Mail → Compose and reply.</li><li>New signature, give it a name, paste.</li><li>Choose it for new messages and replies. Save.</li></ol></div>
- <div class="panel"><h3>Phone (Gmail app)</h3><ol><li>The app only takes plain text.</li><li>Use: Name · Role · your company · phone.</li><li>Desktop signature still applies to replies sent from the web.</li></ol></div>
-</div>
-<textarea id="ta" aria-hidden="true" tabindex="-1"></textarea>
-</div>
-<script>
 // Shared signature builder: email-safe table HTML, inline styles only.
 function vpcSignature(o){
   const B = o.brand==='haulage'
@@ -115,5 +38,14 @@ $('copy').addEventListener('click',async()=>{if(missing())return;const html=vpcS
  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([$('out').innerText],{type:'text/plain'})})]);say('Copied. Paste it into your email signature settings.');}
  catch(e){const tmp=document.createElement('div');tmp.innerHTML=html;tmp.style.cssText='position:fixed;left:-9999px;top:0;background:#fff';document.body.appendChild(tmp);const r=document.createRange();r.selectNodeContents(tmp);const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy');}catch(_){}s.removeAllRanges();tmp.remove();say(ok?'Copied. Paste it into your email signature settings.':'Copying is blocked here. Use Copy HTML code instead.');}});
 $('copyhtml').addEventListener('click',async()=>{if(missing())return;const html=vpcSignature(data());try{await navigator.clipboard.writeText(html);say('HTML code copied.');}catch(e){const t=$('ta');t.value=html;t.select();say('Press Ctrl/Cmd + C to copy the HTML code.');}});
+
+// Signed-in session: fill name and lock email to the Google account.
+fetch('/auth/me',{credentials:'same-origin',cache:'no-store'}).then(r=>{if(r.status===401){location.href='/auth/login';return null;}return r.ok?r.json():null;}).then(me=>{
+ if(!me)return;
+ $('email').value=me.email;
+ if(me.name&&!$('name').value)$('name').value=me.name;
+ const w=$('who');w.textContent='Signed in as '+me.email+' · ';
+ const a=document.createElement('a');a.href='/auth/logout';a.textContent='Sign out';w.appendChild(a);
+ render();
+}).catch(()=>{});
 render();
-</script>

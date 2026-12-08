@@ -1,0 +1,154 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { handle, safeNext, allowed } from '../lib/auth.js';
+import { sign, verify, b64url, SESSION_COOKIE, STATE_COOKIE } from '../lib/session.js';
+import { gate } from '../lib/gate.js';
+
+const ENV = {
+  GOOGLE_CLIENT_ID: 'client-123.apps.googleusercontent.com',
+  GOOGLE_CLIENT_SECRET: 'shh',
+  SESSION_SECRET: 'x'.repeat(48),
+  ALLOWED_DOMAINS: 'vpc.com.ng',
+};
+const ORIGIN = 'https://sign.vpc.com.ng';
+const req = (path, cookie) => new Request(ORIGIN + path, { headers: cookie ? { cookie } : {} });
+const cookieValue = (res, name) => {
+  for (const c of res.headers.getSetCookie()) if (c.startsWith(name + '=')) return c.split(';')[0].slice(name.length + 1);
+  return null;
+};
+const jwt = (claims) => ['e30', b64url(new TextEncoder().encode(JSON.stringify(claims))), 'sig'].join('.');
+
+async function startLogin(next = '/') {
+  const res = await handle(req('/auth/login?next=' + encodeURIComponent(next)), ENV);
+  assert.equal(res.status, 302);
+  const google = new URL(res.headers.get('location'));
+  return { google, stateCookie: cookieValue(res, STATE_COOKIE), res };
+}
+
+function googleReturns(claims, capture = {}) {
+  return async (url, init) => {
+    capture.url = url;
+    capture.body = new URLSearchParams(init.body);
+    return Response.json({ id_token: jwt(claims) });
+  };
+}
+
+function goodClaims(google, extra = {}) {
+  return {
+    iss: 'https://accounts.google.com', aud: ENV.GOOGLE_CLIENT_ID, exp: Math.floor(Date.now() / 1000) + 300,
+    nonce: google.searchParams.get('nonce'), email: 'ada@vpc.com.ng', email_verified: true, hd: 'vpc.com.ng', name: 'Ada Obi',
+    ...extra,
+  };
+}
+
+async function finish(google, stateCookie, claims, capture) {
+  const cb = `/auth/callback?code=abc&state=${google.searchParams.get('state')}`;
+  return handle(req(cb, `${STATE_COOKIE}=${stateCookie}`), ENV, googleReturns(claims, capture));
+}
+
+test('login sends the user to Google with PKCE, state, nonce and the vpc.com.ng hint', async () => {
+  const { google, stateCookie, res } = await startLogin('/');
+  assert.equal(google.origin + google.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
+  assert.equal(google.searchParams.get('hd'), 'vpc.com.ng');
+  assert.equal(google.searchParams.get('code_challenge_method'), 'S256');
+  assert.equal(google.searchParams.get('redirect_uri'), ORIGIN + '/auth/callback');
+  assert.ok(google.searchParams.get('state') && google.searchParams.get('nonce'));
+  assert.ok(stateCookie);
+  const set = res.headers.getSetCookie().join('\n');
+  assert.match(set, /__Host-vpcsig-oauth=.*HttpOnly; Secure; SameSite=Lax/);
+});
+
+test('a VPC Workspace account gets a session and lands on the studio', async () => {
+  const { google, stateCookie } = await startLogin('/');
+  const capture = {};
+  const res = await finish(google, stateCookie, goodClaims(google), capture);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), '/');
+  assert.equal(capture.body.get('client_secret'), 'shh');
+  assert.ok(capture.body.get('code_verifier'));
+  const session = cookieValue(res, SESSION_COOKIE);
+  const me = await handle(req('/auth/me', `${SESSION_COOKIE}=${session}`), ENV);
+  assert.deepEqual(await me.json(), { email: 'ada@vpc.com.ng', name: 'Ada Obi' });
+});
+
+for (const [label, extra, status] of [
+  ['personal Gmail', { email: 'ada@gmail.com', hd: undefined }, 403],
+  ['other Workspace domain', { email: 'ada@evil.ng', hd: 'evil.ng' }, 403],
+  ['vpc address without Workspace hd claim', { hd: undefined }, 403],
+  ['unverified email', { email_verified: false }, 403],
+  ['token for another app', { aud: 'other-client' }, 401],
+  ['wrong issuer', { iss: 'https://evil.example' }, 401],
+  ['expired token', { exp: 1 }, 401],
+  ['wrong nonce', { nonce: 'replayed' }, 401],
+]) {
+  test(`rejects ${label}`, async () => {
+    const { google, stateCookie } = await startLogin();
+    const res = await finish(google, stateCookie, goodClaims(google, extra));
+    assert.equal(res.status, status);
+    assert.equal(cookieValue(res, SESSION_COOKIE), null);
+  });
+}
+
+test('rejects a callback whose state does not match the browser cookie', async () => {
+  const { google, stateCookie } = await startLogin();
+  const res = await handle(req('/auth/callback?code=abc&state=forged', `${STATE_COOKIE}=${stateCookie}`), ENV, googleReturns(goodClaims(google)));
+  assert.equal(res.status, 400);
+});
+
+test('rejects a callback with no state cookie (login CSRF)', async () => {
+  const { google } = await startLogin();
+  const res = await handle(req(`/auth/callback?code=abc&state=${google.searchParams.get('state')}`), ENV, googleReturns(goodClaims(google)));
+  assert.equal(res.status, 400);
+});
+
+test('ALLOWED_EMAILS admits a named outside address', async () => {
+  const cfg = { domains: ['vpc.com.ng'], extraEmails: ['partner@haulage.ng'] };
+  assert.equal(allowed({ email: 'Partner@haulage.ng', email_verified: true }, cfg), true);
+  assert.equal(allowed({ email: 'someone@haulage.ng', email_verified: true }, cfg), false);
+});
+
+test('post-login destination stays on this site', () => {
+  assert.equal(safeNext('/'), '/');
+  assert.equal(safeNext('/?x=1'), '/?x=1');
+  assert.equal(safeNext('//evil.com'), '/');
+  assert.equal(safeNext('/\\evil.com'), '/');
+  assert.equal(safeNext('https://evil.com'), '/');
+  assert.equal(safeNext(null), '/');
+});
+
+test('me is 401 without a session, and with a tampered one', async () => {
+  assert.equal((await handle(req('/auth/me'), ENV)).status, 401);
+  const good = await sign({ email: 'ada@vpc.com.ng' }, ENV.SESSION_SECRET, 60);
+  const [body, sig] = good.split('.');
+  const forgedBody = b64url(new TextEncoder().encode(JSON.stringify({ email: 'boss@vpc.com.ng', exp: 9e9 })));
+  assert.equal((await handle(req('/auth/me', `${SESSION_COOKIE}=${forgedBody}.${sig}`), ENV)).status, 401);
+  assert.equal((await handle(req('/auth/me', `${SESSION_COOKIE}=${body}.${sig}`), ENV)).status, 200);
+});
+
+test('sessions expire', async () => {
+  const t = await sign({ email: 'a@vpc.com.ng' }, ENV.SESSION_SECRET, 60, Date.now() - 120_000);
+  assert.equal(await verify(t, ENV.SESSION_SECRET), null);
+});
+
+test('logout clears the session cookie', async () => {
+  const res = await handle(req('/auth/logout'), ENV);
+  assert.equal(res.status, 302);
+  assert.match(res.headers.getSetCookie().join('\n'), /__Host-vpcsig=; .*Max-Age=0/);
+});
+
+test('missing configuration fails closed', async () => {
+  const res = await handle(req('/auth/login'), { SESSION_SECRET: ENV.SESSION_SECRET });
+  assert.equal(res.status, 500);
+  const g = await gate(req('/'), '');
+  assert.equal(g.status, 500);
+});
+
+test('gate redirects signed-out visitors to login and lets sessions through', async () => {
+  const out = await gate(req('/?brand=haulage'), ENV.SESSION_SECRET);
+  assert.equal(out.status, 302);
+  const loc = new URL(out.headers.get('location'));
+  assert.equal(loc.pathname, '/auth/login');
+  assert.equal(loc.searchParams.get('next'), '/?brand=haulage');
+  const s = await sign({ email: 'ada@vpc.com.ng' }, ENV.SESSION_SECRET, 60);
+  assert.equal(await gate(req('/', `${SESSION_COOKIE}=${s}`), ENV.SESSION_SECRET), null);
+});

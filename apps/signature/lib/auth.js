@@ -1,0 +1,158 @@
+// Google sign-in for Signature Studio, limited to VPC Google Workspace accounts.
+// Authorization-code flow with PKCE, state and nonce. The ID token comes straight from
+// Google's token endpoint over TLS, so its claims are checked but its signature is not
+// re-verified (Google's guidance for tokens received this way).
+
+import {
+  SESSION_COOKIE, STATE_COOKIE, SESSION_TTL_S, STATE_TTL_S,
+  sign, verify, readCookie, setCookie, clearCookie, randomToken, b64url, fromB64url,
+} from './session.js';
+
+const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
+const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
+const GOOGLE_ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
+
+export function config(env = process.env) {
+  const list = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const cfg = {
+    clientId: env.GOOGLE_CLIENT_ID || '',
+    clientSecret: env.GOOGLE_CLIENT_SECRET || '',
+    secret: env.SESSION_SECRET || '',
+    domains: list(env.ALLOWED_DOMAINS || 'vpc.com.ng'),
+    extraEmails: list(env.ALLOWED_EMAILS),
+  };
+  const missing = ['clientId', 'clientSecret', 'secret'].filter((k) => !cfg[k]);
+  if (missing.length) throw new Error('Missing configuration: ' + missing.join(', '));
+  return cfg;
+}
+
+// Only same-site paths may be used as the post-login destination.
+export function safeNext(value) {
+  return typeof value === 'string' && /^\/(?![\/\\])[^\s]*$/.test(value) ? value : '/';
+}
+
+export function allowed(claims, cfg) {
+  const email = String(claims.email || '').toLowerCase();
+  if (claims.email_verified !== true || !email.includes('@')) return false;
+  if (cfg.extraEmails.includes(email)) return true;
+  const domain = email.split('@').pop();
+  // Workspace accounts carry hd; personal Gmail accounts do not.
+  return cfg.domains.includes(domain) && String(claims.hd || '').toLowerCase() === domain;
+}
+
+function decodeJwtPayload(jwt) {
+  const parts = String(jwt || '').split('.');
+  if (parts.length !== 3) throw new Error('malformed id_token');
+  return JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
+}
+
+async function pkceChallenge(verifier) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return b64url(new Uint8Array(digest));
+}
+
+const noStore = { 'Cache-Control': 'no-store' };
+
+function page(status, title, message) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const body = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title>`
+    + `<body style="font-family:Arial,sans-serif;color:#0C1931;max-width:520px;margin:15vh auto;padding:0 20px">`
+    + `<h1 style="font-size:22px">${esc(title)}</h1><p>${esc(message)}</p><p><a href="/auth/login">Try again with your VPC account</a></p></body>`;
+  return new Response(body, { status, headers: { ...noStore, 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+function redirect(location, cookies = []) {
+  const headers = new Headers({ ...noStore, Location: location });
+  for (const c of cookies) headers.append('Set-Cookie', c);
+  return new Response(null, { status: 302, headers });
+}
+
+export async function login(request, cfg) {
+  const url = new URL(request.url);
+  const state = randomToken();
+  const nonce = randomToken();
+  const verifier = randomToken(48);
+  const cookie = await sign({ state, nonce, verifier, next: safeNext(url.searchParams.get('next')) }, cfg.secret, STATE_TTL_S);
+  const auth = new URL(GOOGLE_AUTH);
+  auth.search = new URLSearchParams({
+    client_id: cfg.clientId,
+    redirect_uri: `${url.origin}/auth/callback`,
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    nonce,
+    code_challenge: await pkceChallenge(verifier),
+    code_challenge_method: 'S256',
+    prompt: 'select_account',
+    ...(cfg.domains.length === 1 ? { hd: cfg.domains[0] } : {}),
+  }).toString();
+  return redirect(auth.toString(), [setCookie(STATE_COOKIE, cookie, STATE_TTL_S)]);
+}
+
+export async function callback(request, cfg, fetchImpl = fetch) {
+  const url = new URL(request.url);
+  const saved = await verify(readCookie(request, STATE_COOKIE), cfg.secret);
+  const code = url.searchParams.get('code');
+  if (url.searchParams.get('error')) return page(401, 'Sign-in cancelled', 'Google did not complete the sign-in.');
+  if (!saved || !code || url.searchParams.get('state') !== saved.state) {
+    return page(400, 'Sign-in expired', 'Your sign-in link expired or was opened in another browser. Start again.');
+  }
+  const res = await fetchImpl(GOOGLE_TOKEN, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: cfg.clientId,
+      client_secret: cfg.clientSecret,
+      redirect_uri: `${url.origin}/auth/callback`,
+      grant_type: 'authorization_code',
+      code_verifier: saved.verifier,
+    }).toString(),
+  });
+  if (!res.ok) return page(502, 'Sign-in failed', 'Google rejected the sign-in. Start again.');
+  let claims;
+  try {
+    claims = decodeJwtPayload((await res.json()).id_token);
+  } catch {
+    return page(502, 'Sign-in failed', 'Google sent an unreadable response. Start again.');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const genuine = GOOGLE_ISSUERS.has(claims.iss) && claims.aud === cfg.clientId
+    && typeof claims.exp === 'number' && claims.exp > now && claims.nonce === saved.nonce;
+  if (!genuine) return page(401, 'Sign-in failed', 'The sign-in could not be verified. Start again.');
+  if (!allowed(claims, cfg)) {
+    return page(403, 'VPC accounts only', 'Signature Studio is for VirgoPoint staff. Sign in with your @vpc.com.ng Google account.');
+  }
+  const session = await sign({ email: String(claims.email).toLowerCase(), name: String(claims.name || '') }, cfg.secret, SESSION_TTL_S);
+  return redirect(safeNext(saved.next), [setCookie(SESSION_COOKIE, session, SESSION_TTL_S), clearCookie(STATE_COOKIE)]);
+}
+
+export async function me(request, cfg) {
+  const s = await verify(readCookie(request, SESSION_COOKIE), cfg.secret);
+  if (!s) return Response.json({ error: 'signed_out' }, { status: 401, headers: noStore });
+  return Response.json({ email: s.email, name: s.name }, { headers: noStore });
+}
+
+export function logout() {
+  return redirect('/auth/signed-out', [clearCookie(SESSION_COOKIE), clearCookie(STATE_COOKIE)]);
+}
+
+export async function handle(request, env = process.env, fetchImpl = fetch) {
+  const path = new URL(request.url).pathname.replace(/\/+$/, '');
+  if (path === '/auth/signed-out') return page(200, 'Signed out', 'You have signed out of Signature Studio.');
+  let cfg;
+  try {
+    cfg = config(env);
+  } catch (e) {
+    console.error(e.message);
+    return page(500, 'Not configured', 'Sign-in is not set up yet. Tell the VPC tech team.');
+  }
+  if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET' } });
+  switch (path) {
+    case '/auth/login': return login(request, cfg);
+    case '/auth/callback': return callback(request, cfg, fetchImpl);
+    case '/auth/me': return me(request, cfg);
+    case '/auth/logout': return logout();
+    default: return new Response('Not found', { status: 404, headers: noStore });
+  }
+}

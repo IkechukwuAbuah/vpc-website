@@ -15,5 +15,17 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/signature",
+      "destination": "https://sign.vpc.com.ng/",
+      "permanent": false
+    },
+    {
+      "source": "/signature.html",
+      "destination": "https://sign.vpc.com.ng/",
+      "permanent": false
+    }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "name": "vpc-signature-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Signature Studio behind VPC Google sign-in (sign.vpc.com.ng).",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/functions": "3.12.2"
+  }
+}
