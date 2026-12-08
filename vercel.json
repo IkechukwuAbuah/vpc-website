@@ -5,6 +5,18 @@
   "installCommand": "",
   "outputDirectory": "site",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/signature",
+      "destination": "https://sign.vpc.com.ng/",
+      "permanent": false
+    },
+    {
+      "source": "/signature.html",
+      "destination": "https://sign.vpc.com.ng/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/media/(.*)",
