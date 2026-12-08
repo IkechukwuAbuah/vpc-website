@@ -32,7 +32,8 @@ export function config(env = process.env) {
 // Only same-site paths may be used as the post-login destination.
 export function safeNext(value) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.length > 1024) return '/';
-  const url = new URL(value, STUDIO_ORIGIN);
+  let url;
+  try { url = new URL(value, STUDIO_ORIGIN); } catch { return '/'; }
   if (url.origin !== STUDIO_ORIGIN || url.pathname.startsWith('//')) return '/';
   return url.pathname + url.search + url.hash;
 }
