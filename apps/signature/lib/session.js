@@ -5,28 +5,25 @@
 export const SESSION_COOKIE = '__Host-vpcsig';
 export const SIGN_OUT_COOKIE = '__Host-vpcsig-sign-out';
 const STATE_COOKIE_PREFIX = '__Host-vpcsig-oauth-';
-const STATE_SLOTS = ['0', '1', '2', '3'];
+const RANDOM_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 export function stateCookieName(state) {
-  return typeof state === 'string' && /^[0-3]\.[A-Za-z0-9_-]{43}$/.test(state)
-    ? STATE_COOKIE_PREFIX + state[0] : null;
+  return RANDOM_TOKEN.test(state ?? '') ? STATE_COOKIE_PREFIX + state : null;
 }
 
 export function pendingStateCookies(request) {
-  return STATE_SLOTS.map((slot) => STATE_COOKIE_PREFIX + slot)
-    .filter((name) => readCookie(request, name) !== null);
-}
-
-export function newOAuthState(request) {
-  const pending = new Set(pendingStateCookies(request));
-  const vacant = STATE_SLOTS.filter((slot) => !pending.has(STATE_COOKIE_PREFIX + slot));
-  const slots = vacant.length ? vacant : STATE_SLOTS;
-  const slot = slots[crypto.getRandomValues(new Uint8Array(1))[0] % slots.length];
-  return slot + '.' + randomToken();
+  return (request.headers.get('cookie') || '').split(';')
+    .map((part) => part.split('=', 1)[0].trim())
+    .filter((name) => name.startsWith(STATE_COOKIE_PREFIX) && RANDOM_TOKEN.test(name.slice(STATE_COOKIE_PREFIX.length)));
 }
 
 export function signOutGeneration(request) {
   return readCookie(request, SIGN_OUT_COOKIE) ?? '';
+}
+
+export function sessionCookieName(generation) {
+  if (!generation) return SESSION_COOKIE;
+  return RANDOM_TOKEN.test(generation) ? `${SESSION_COOKIE}-${generation}` : null;
 }
 
 export const SESSION_TTL_S = 8 * 60 * 60; // one working day
@@ -83,9 +80,12 @@ export async function verify(token, secret, now = Date.now()) {
 }
 
 export async function readSession(request, secret) {
-  const session = await verify(readCookie(request, SESSION_COOKIE), secret);
+  const generation = signOutGeneration(request);
+  const name = sessionCookieName(generation);
+  if (!name) return null;
+  const session = await verify(readCookie(request, name), secret);
   if (session?.purpose !== SESSION_PURPOSE || typeof session.email !== 'string' || !session.email
-    || session.generation !== signOutGeneration(request)) return null;
+    || session.generation !== generation) return null;
   return session;
 }
 
@@ -99,11 +99,12 @@ export function readCookie(request, name) {
 }
 
 export function setCookie(name, value, maxAgeSeconds) {
-  return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+  const expiry = maxAgeSeconds === undefined ? '' : `; Max-Age=${maxAgeSeconds}`;
+  return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax${expiry}`;
 }
 
 export function clearCookie(name) {
-  return `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  return setCookie(name, '', 0);
 }
 
 export function randomToken(bytes = 32) {

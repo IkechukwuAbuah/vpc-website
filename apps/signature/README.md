@@ -20,7 +20,8 @@ vercel.json                    rewrites /auth/* to the function; security header
 test/auth.test.js              node --test, no network
 ```
 
-Sessions last 8 hours. Cookies are `__Host-` prefixed, HttpOnly, Secure and SameSite=Lax.
+Sign-in lasts up to eight hours within the browser session. Cookies are `__Host-` prefixed,
+HttpOnly, Secure and SameSite=Lax. Browsers configured to restore sessions may retain them on restart.
 
 ## Test
 

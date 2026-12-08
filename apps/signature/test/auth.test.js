@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, safeNext, allowed } from '../lib/auth.js';
-import { sign, verify, b64url, SESSION_COOKIE, SIGN_OUT_COOKIE, stateCookieName, SESSION_PURPOSE } from '../lib/session.js';
+import { sign, verify, b64url, SESSION_COOKIE, SIGN_OUT_COOKIE, stateCookieName, sessionCookieName, SESSION_PURPOSE, SESSION_TTL_S } from '../lib/session.js';
 import { gate } from '../lib/gate.js';
 
 const ENV = {
@@ -41,9 +41,10 @@ function goodClaims(google, extra = {}) {
   };
 }
 
-async function finish(google, stateCookie, claims, capture) {
+async function finish(google, stateCookie, claims, capture, browserCookies) {
   const cb = `/auth/callback?code=abc&state=${google.searchParams.get('state')}`;
-  return handle(req(cb, `${stateCookieName(google.searchParams.get('state'))}=${stateCookie}`), ENV, googleReturns(claims, capture));
+  const state = `${stateCookieName(google.searchParams.get('state'))}=${stateCookie}`;
+  return handle(req(cb, [state, browserCookies].filter(Boolean).join('; ')), ENV, googleReturns(claims, capture));
 }
 
 test('login sends the user to Google with PKCE, state, nonce and the vpc.com.ng hint', async () => {
@@ -55,7 +56,7 @@ test('login sends the user to Google with PKCE, state, nonce and the vpc.com.ng 
   assert.ok(google.searchParams.get('state') && google.searchParams.get('nonce'));
   assert.ok(stateCookie);
   const set = res.headers.getSetCookie().join('\n');
-  assert.match(set, /__Host-vpcsig-oauth-[0-3]=.*HttpOnly; Secure; SameSite=Lax/);
+  assert.match(set, /__Host-vpcsig-oauth-[A-Za-z0-9_-]{43}=.*HttpOnly; Secure; SameSite=Lax/);
 });
 
 test('a VPC Workspace account gets a session and lands on the studio', async () => {
@@ -168,9 +169,8 @@ test('outside origins cannot sign out a session', async () => {
   assert.equal(res.headers.getSetCookie().length, 0);
 });
 
-test('two sign-ins started in the same browser complete independently', async () => {
-  const first = await startLogin();
-  const second = await startLogin('/', stateCookieName(first.google.searchParams.get('state')) + '=' + first.stateCookie);
+test('two simultaneous sign-ins started with identical cookies complete independently', async () => {
+  const [first, second] = await Promise.all([startLogin(), startLogin()]);
   const incomingCookies = [first, second].map(({ google, stateCookie }) =>
     stateCookieName(google.searchParams.get('state')) + '=' + stateCookie).join('; ');
   for (const { google } of [first, second]) {
@@ -195,7 +195,7 @@ test('logout clears the session and pending Google sign-ins', async () => {
   for (const name of [SESSION_COOKIE, ...names]) assert.equal(cookieValue(response, name), '');
 });
 
-test('overlapping sign-ins use only the four fixed cookie slots', async () => {
+test('a browser with four pending sign-ins cannot start another', async () => {
   const cookies = new Map();
   for (let index = 0; index < 4; index++) {
     const flow = await startLogin('/', [...cookies.entries()].map((pair) => pair.join('=')).join('; '));
@@ -203,11 +203,9 @@ test('overlapping sign-ins use only the four fixed cookie slots', async () => {
   }
   assert.equal(cookies.size, 4);
   const header = [...cookies.entries()].map((pair) => pair.join('=')).join('; ');
-  const incoming = await Promise.all([startLogin('/', header), startLogin('/', header)]);
-  for (const flow of incoming) {
-    const key = stateCookieName(flow.google.searchParams.get('state'));
-    assert.ok(cookies.has(key));
-  }
+  const response = await handle(req('/auth/login', header), ENV);
+  assert.equal(response.status, 429);
+  assert.deepEqual(response.headers.getSetCookie(), []);
 });
 
 test('cancelling a matching Google attempt clears its cookie', async () => {
@@ -233,6 +231,31 @@ test('a session issued by a callback that began before sign-out stays signed out
   assert.equal((await handle(req('/auth/me', cookie), ENV)).status, 401);
 });
 
+test('a callback from before sign-out cannot replace a new session', async () => {
+  const old = await startLogin();
+  const logout = await handle(new Request(ORIGIN + '/auth/logout', {
+    method: 'POST', headers: { Origin: ORIGIN },
+  }), ENV);
+  const marker = logout.headers.getSetCookie().find((c) => c.startsWith(SIGN_OUT_COOKIE + '='));
+  assert.doesNotMatch(marker, /Max-Age|Expires/i);
+  const generation = cookieValue(logout, SIGN_OUT_COOKIE);
+  const markerPair = `${SIGN_OUT_COOKIE}=${generation}`;
+  const fresh = await startLogin('/', markerPair);
+  const freshResponse = await finish(fresh.google, fresh.stateCookie, goodClaims(fresh.google), {}, markerPair);
+  const lateResponse = await finish(old.google, old.stateCookie, goodClaims(old.google, { email: 'old@vpc.com.ng' }));
+  const freshName = sessionCookieName(generation);
+  const freshCookie = freshResponse.headers.getSetCookie().find((c) => c.startsWith(freshName + '='));
+  assert.doesNotMatch(freshCookie, /Max-Age|Expires/i);
+  assert.equal(cookieValue(lateResponse, freshName), null);
+
+  const active = cookieValue(freshResponse, freshName);
+  const late = cookieValue(lateResponse, SESSION_COOKIE);
+  const browserCookies = `${markerPair}; ${freshName}=${active}; ${SESSION_COOKIE}=${late}`;
+  const me = await handle(req('/auth/me', browserCookies), ENV);
+  assert.deepEqual(await me.json(), { email: 'ada@vpc.com.ng', name: 'Ada Obi' });
+  assert.ok(await verify(active, ENV.SESSION_SECRET, Date.now() + (SESSION_TTL_S - 2) * 1000));
+  assert.equal(await verify(active, ENV.SESSION_SECRET, Date.now() + SESSION_TTL_S * 1000), null);
+});
 
 test('alias sign-in moves to the registered Studio origin before starting Google sign-in', async () => {
   const result = await handle(new Request('https://vpc-signature.vercel.app/auth/login?next=%2F%3Fbrand%3Dvpc'), ENV);
@@ -245,4 +268,5 @@ test('return paths are serialized for the Location header', () => {
   assert.equal(safeNext('/?name=Òbí'), '/?name=%C3%92b%C3%AD');
   assert.equal(safeNext('/draft/..//other.example'), '/');
   assert.equal(safeNext('//['), '/');
+  assert.equal(safeNext('/?name=' + 'Ò'.repeat(600)), '/');
 });
