@@ -1,0 +1,53 @@
+{
+  "scene": "trip-whole",
+  "version": 2,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "trip-whole-phone-v2.avif",
+        "kb": 28,
+        "crf": 28,
+        "ssim": 0.9771,
+        "ok": true
+      },
+      "webp": {
+        "file": "trip-whole-phone-v2.webp",
+        "kb": 42,
+        "crf": 80,
+        "ssim": 0.9794,
+        "ok": true
+      },
+      "jpg": {
+        "file": "trip-whole-phone-v2.jpg",
+        "kb": 50,
+        "crf": 6,
+        "ssim": 0.9601,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "trip-whole-laptop-v2.avif",
+        "kb": 79,
+        "crf": 32,
+        "ssim": 0.9778,
+        "ok": true
+      },
+      "webp": {
+        "file": "trip-whole-laptop-v2.webp",
+        "kb": 134,
+        "crf": 74,
+        "ssim": 0.9791,
+        "ok": true
+      },
+      "jpg": {
+        "file": "trip-whole-laptop-v2.jpg",
+        "kb": 186,
+        "crf": 8,
+        "ssim": 0.9651,
+        "ok": true
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "scene": "door",
+  "version": 2,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "door-phone-v2.avif",
+        "kb": 12,
+        "crf": 28,
+        "ssim": 0.9911,
+        "ok": true
+      },
+      "webp": {
+        "file": "door-phone-v2.webp",
+        "kb": 19,
+        "crf": 80,
+        "ssim": 0.9906,
+        "ok": true
+      },
+      "jpg": {
+        "file": "door-phone-v2.jpg",
+        "kb": 35,
+        "crf": 5,
+        "ssim": 0.9907,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "door-laptop-v2.avif",
+        "kb": 19,
+        "crf": 28,
+        "ssim": 0.9903,
+        "ok": true
+      },
+      "webp": {
+        "file": "door-laptop-v2.webp",
+        "kb": 40,
+        "crf": 86,
+        "ssim": 0.9921,
+        "ok": true
+      },
+      "jpg": {
+        "file": "door-laptop-v2.jpg",
+        "kb": 65,
+        "crf": 4,
+        "ssim": 0.9912,
+        "ok": true
+      }
+    }
+  }
+}
