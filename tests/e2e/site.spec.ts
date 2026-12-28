@@ -178,18 +178,17 @@ for (const path of ['/watchtower.html', '/track.html?q=CMAU4829139']) {
   });
 }
 
-for (const name of ['services-road', 'services-terminal', 'proof-of-delivery']) {
-  test(`${name}: the clip follows the layout when the screen size changes`, async ({ page }, info) => {
+for (const name of ['index', 'services-road', 'services-terminal', 'proof-of-delivery', 'watchtower']) {
+  test(`${name}: the scene picture follows the layout when the screen size changes`, async ({ page }, info) => {
     test.skip(info.project.name !== 'laptop', 'one resize covers it');
+    const shown = () => page.evaluate(() => {
+      const img = [...document.querySelectorAll<HTMLImageElement>('picture img')].find((e) => e.getClientRects().length > 0);
+      return img && img.complete && img.naturalWidth > 0 ? img.currentSrc : '';
+    });
     await page.goto(`/${name}.html`);
-    await page.waitForLoadState('load');
+    await expect.poll(shown).toMatch(/-laptop-v\d+\.(avif|webp|jpg)$/);
     await page.setViewportSize({ width: 390, height: 844 });
-    const shown = page.locator('video:visible').first();
-    await expect(shown).toHaveAttribute('src', /media\//);
-    await expect.poll(() => shown.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0);
-    // Only the shown cut downloads: the laptop cut stays loaded but nothing else.
-    const loaded = await page.locator('video[src]').count();
-    expect(loaded).toBeLessThanOrEqual(2);
+    await expect.poll(shown).toMatch(/-phone-v\d+\.(avif|webp|jpg)$/);
   });
 }
 
@@ -218,14 +217,20 @@ test.describe('without JavaScript', () => {
         .filter((v) => !getComputedStyle(v).backgroundImage.includes((v as HTMLVideoElement).dataset.poster!))
         .map((v) => (v as HTMLVideoElement).dataset.poster));
       expect(blank, name).toEqual([]);
+      const scenes = page.locator('picture img:visible');
+      expect(await scenes.count(), name).toBeGreaterThan(0);
+      for (const scene of await scenes.all()) {
+        await scene.scrollIntoViewIfNeeded();
+        await expect.poll(() => scene.evaluate((e: HTMLImageElement) => e.naturalWidth), name).toBeGreaterThan(0);
+      }
     }
   });
 });
 
-test('rotating headlines keep one fixed name for screen readers', async ({ page }) => {
+test('scene headlines read the same on screen and to screen readers', async ({ page }) => {
   for (const [name, label, initialText] of [
-    ['services-road', "Know when it's en route and when it's close.", "Know when it's en route."],
-    ['services-terminal', "Know when it's ready and when it's loaded.", "Know when it's ready."],
+    ['services-road', "Know when it's en route.", "Know when it's en route."],
+    ['services-terminal', "Know when it's ready.", "Know when it's ready."],
   ]) {
     await page.goto(`/${name}.html`);
     const h1 = page.locator('h1:visible').first();
@@ -238,17 +243,18 @@ test('rotating headlines keep one fixed name for screen readers', async ({ page 
   }
 });
 
-test('homepage stops its clips when reduced motion is enabled and resumes afterward', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+test('homepage shows a still picture for each of the four updates and downloads no clips', async ({ page }) => {
+  const clips: string[] = [];
+  page.on('request', (r) => { if (/\.(mp4|webm)(\?|$)/.test(r.url())) clips.push(r.url()); });
   await page.goto('/index.html');
-  const hero = page.locator('video[data-clip]:visible').first();
-  await expect(hero).toHaveAttribute('src', /\.mp4$/);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('video[data-clip][src]')).toHaveCount(0);
-  await page.locator('video[data-clip]:visible').last().scrollIntoViewIfNeeded();
-  await expect(page.locator('video[data-clip][src]')).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(page.locator('video[data-clip]:visible').last()).toHaveAttribute('src', /\.mp4$/);
+  const tiles = page.locator('ul.trip picture img');
+  await expect(tiles).toHaveCount(4);
+  for (const [index, scene] of ['terminal', 'gate', 'road', 'door'].entries()) {
+    const tile = tiles.nth(index);
+    await tile.scrollIntoViewIfNeeded();
+    await expect.poll(() => tile.evaluate((e: HTMLImageElement) => (e.naturalWidth > 0 ? e.currentSrc : ''))).toContain(`/media/${scene}/`);
+  }
+  expect(clips).toEqual([]);
 });
 
 test('tracking references are absent from same-origin referrers', async ({ page }) => {
@@ -284,18 +290,16 @@ test('homepage transfers a tracking number without putting it in a request URL',
   expect(await page.evaluate(() => sessionStorage.getItem('vph.track.reference'))).toBeNull();
 });
 
-test('shipment scene loops stop and do not load another cut when reduced motion is enabled', async ({ page }) => {
-  for (const path of ['/services-road.html', '/services-terminal.html', '/proof-of-delivery.html']) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
+test('shipment pages hold the status their still picture shows', async ({ page }) => {
+  for (const [path, status] of [
+    ['/services-road.html', 'En route'], ['/services-terminal.html', 'Ready'], ['/proof-of-delivery.html', 'At your site'],
+  ]) {
     await page.goto(path);
-    await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /\.mp4$/);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(page.locator('video.mv[src]')).toHaveCount(0);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('video.mv[src]')).toHaveCount(0);
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await expect(page.locator('video.mv:visible')).toHaveAttribute('src', /-phone-v\d+\..*mp4$/);
+    const panel = page.locator('.ev3:visible').first();
+    await expect(panel).toContainText(status);
+    await page.waitForTimeout(6000); // longer than the old clip took to reach its next status
+    await expect(panel).toContainText(status);
+    await expect(page.locator('video')).toHaveCount(0);
   }
 });
 

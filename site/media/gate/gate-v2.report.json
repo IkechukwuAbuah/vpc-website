@@ -1,0 +1,30 @@
+{
+  "scene": "gate",
+  "version": 2,
+  "look": "look-v1",
+  "cuts": {
+    "laptop": {
+      "avif": {
+        "file": "gate-laptop-v2.avif",
+        "kb": 32,
+        "crf": 24,
+        "ssim": 0.9893,
+        "ok": true
+      },
+      "webp": {
+        "file": "gate-laptop-v2.webp",
+        "kb": 59,
+        "crf": 86,
+        "ssim": 0.9899,
+        "ok": true
+      },
+      "jpg": {
+        "file": "gate-laptop-v2.jpg",
+        "kb": 80,
+        "crf": 5,
+        "ssim": 0.985,
+        "ok": true
+      }
+    }
+  }
+}

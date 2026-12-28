@@ -1,0 +1,53 @@
+{
+  "scene": "chain",
+  "version": 2,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "chain-phone-v2.avif",
+        "kb": 38,
+        "crf": 28,
+        "ssim": 0.9824,
+        "ok": true
+      },
+      "webp": {
+        "file": "chain-phone-v2.webp",
+        "kb": 64,
+        "crf": 80,
+        "ssim": 0.9843,
+        "ok": true
+      },
+      "jpg": {
+        "file": "chain-phone-v2.jpg",
+        "kb": 75,
+        "crf": 8,
+        "ssim": 0.9676,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "chain-laptop-v2.avif",
+        "kb": 64,
+        "crf": 32,
+        "ssim": 0.9807,
+        "ok": true
+      },
+      "webp": {
+        "file": "chain-laptop-v2.webp",
+        "kb": 104,
+        "crf": 62,
+        "ssim": 0.9774,
+        "ok": true
+      },
+      "jpg": {
+        "file": "chain-laptop-v2.jpg",
+        "kb": 128,
+        "crf": 15,
+        "ssim": 0.9629,
+        "ok": true
+      }
+    }
+  }
+}

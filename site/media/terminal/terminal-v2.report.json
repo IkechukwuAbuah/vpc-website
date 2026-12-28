@@ -1,0 +1,53 @@
+{
+  "scene": "terminal",
+  "version": 2,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "terminal-phone-v2.avif",
+        "kb": 11,
+        "crf": 28,
+        "ssim": 0.9904,
+        "ok": true
+      },
+      "webp": {
+        "file": "terminal-phone-v2.webp",
+        "kb": 18,
+        "crf": 80,
+        "ssim": 0.9904,
+        "ok": true
+      },
+      "jpg": {
+        "file": "terminal-phone-v2.jpg",
+        "kb": 44,
+        "crf": 4,
+        "ssim": 0.9905,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "terminal-laptop-v2.avif",
+        "kb": 25,
+        "crf": 24,
+        "ssim": 0.9903,
+        "ok": true
+      },
+      "webp": {
+        "file": "terminal-laptop-v2.webp",
+        "kb": 48,
+        "crf": 86,
+        "ssim": 0.9907,
+        "ok": true
+      },
+      "jpg": {
+        "file": "terminal-laptop-v2.jpg",
+        "kb": 80,
+        "crf": 4,
+        "ssim": 0.9884,
+        "ok": true
+      }
+    }
+  }
+}

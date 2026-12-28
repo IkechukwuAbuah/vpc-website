@@ -1,8 +1,8 @@
 # Scene asset pipeline
 
-Every scene on the site is a picture first and a clip second. The still (by default the
-clip's last frame; today's scenes use the first, set by `stillAt`) is what most visitors see first; the clip plays only when it is on screen and the visitor
-can afford it. No 3D engine runs on the visitor's phone.
+Every scene on the site is a picture first and a clip second. From version 2 the truck scenes are stills only
+(`stillOnly` in the manifest). Where a scene has a clip, its still (the clip's last frame, unless `stillAt` picks another)
+is what most visitors see first; the clip plays only when it is on screen and the visitor can afford it. No 3D engine runs on the visitor's phone.
 
 ```
 brief ─▶ render (per scene, its own process) ─▶ master ─▶ encode.py ─▶ site/media ─▶ page
@@ -58,6 +58,8 @@ height (see the header of `site/js/clips.js`). `clips.js` sets the still only fo
 shows, loads the clip when it is near the screen (AV1 where supported), pauses it off screen, and
 skips clips for reduced motion, Save-Data and 2G. Pages whose clip drives the status panel (Road,
 Terminal, Proof of delivery) keep their own loop and use `window.vphClips` for the same choices.
+From version 2 the truck scenes are stills only, so those pages hold the first status, the one their picture shows.
+Their loop script does nothing until a `<video class="mv">` is back.
 Each page preloads its hero still with a media query per cut. Still-only pictures use `<picture>`
 (AVIF, WebP, JPG) with width, height and `loading="lazy"` below the first screen.
 

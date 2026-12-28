@@ -1,0 +1,53 @@
+{
+  "scene": "road",
+  "version": 2,
+  "look": "look-v1",
+  "cuts": {
+    "phone": {
+      "avif": {
+        "file": "road-phone-v2.avif",
+        "kb": 20,
+        "crf": 24,
+        "ssim": 0.9914,
+        "ok": true
+      },
+      "webp": {
+        "file": "road-phone-v2.webp",
+        "kb": 36,
+        "crf": 86,
+        "ssim": 0.992,
+        "ok": true
+      },
+      "jpg": {
+        "file": "road-phone-v2.jpg",
+        "kb": 71,
+        "crf": 3,
+        "ssim": 0.9916,
+        "ok": true
+      }
+    },
+    "laptop": {
+      "avif": {
+        "file": "road-laptop-v2.avif",
+        "kb": 28,
+        "crf": 24,
+        "ssim": 0.992,
+        "ok": true
+      },
+      "webp": {
+        "file": "road-laptop-v2.webp",
+        "kb": 52,
+        "crf": 86,
+        "ssim": 0.9923,
+        "ok": true
+      },
+      "jpg": {
+        "file": "road-laptop-v2.jpg",
+        "kb": 86,
+        "crf": 4,
+        "ssim": 0.9897,
+        "ok": true
+      }
+    }
+  }
+}
