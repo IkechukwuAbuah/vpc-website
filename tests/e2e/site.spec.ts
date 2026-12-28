@@ -227,10 +227,10 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('rotating headlines keep one fixed name for screen readers', async ({ page }) => {
+test('scene headlines read the same on screen and to screen readers', async ({ page }) => {
   for (const [name, label, initialText] of [
-    ['services-road', "Know when it's en route and when it's close.", "Know when it's en route."],
-    ['services-terminal', "Know when it's ready and when it's loaded.", "Know when it's ready."],
+    ['services-road', "Know when it's en route.", "Know when it's en route."],
+    ['services-terminal', "Know when it's ready.", "Know when it's ready."],
   ]) {
     await page.goto(`/${name}.html`);
     const h1 = page.locator('h1:visible').first();

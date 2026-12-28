@@ -1,8 +1,8 @@
 # Scene asset pipeline
 
-Every scene on the site is a picture first and a clip second. The still (by default the
-clip's last frame; today's scenes use the first, set by `stillAt`) is what most visitors see first; the clip plays only when it is on screen and the visitor
-can afford it. No 3D engine runs on the visitor's phone.
+Every scene on the site is a picture first and a clip second. From version 2 the truck scenes are stills only
+(`stillOnly` in the manifest). Where a scene has a clip, its still (the clip's last frame, unless `stillAt` picks another)
+is what most visitors see first; the clip plays only when it is on screen and the visitor can afford it. No 3D engine runs on the visitor's phone.
 
 ```
 brief ─▶ render (per scene, its own process) ─▶ master ─▶ encode.py ─▶ site/media ─▶ page
