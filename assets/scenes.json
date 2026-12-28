@@ -122,7 +122,7 @@
     },
     {
       "id": "trip-whole",
-      "version": 2,
+      "version": 3,
       "pages": [
         "watchtower#hero"
       ],

@@ -1,51 +1,51 @@
 {
   "scene": "trip-whole",
-  "version": 2,
+  "version": 3,
   "look": "look-v1",
   "cuts": {
     "phone": {
       "avif": {
-        "file": "trip-whole-phone-v2.avif",
-        "kb": 28,
+        "file": "trip-whole-phone-v3.avif",
+        "kb": 27,
         "crf": 28,
-        "ssim": 0.9771,
+        "ssim": 0.9774,
         "ok": true
       },
       "webp": {
-        "file": "trip-whole-phone-v2.webp",
+        "file": "trip-whole-phone-v3.webp",
         "kb": 42,
         "crf": 80,
-        "ssim": 0.9794,
+        "ssim": 0.9793,
         "ok": true
       },
       "jpg": {
-        "file": "trip-whole-phone-v2.jpg",
+        "file": "trip-whole-phone-v3.jpg",
         "kb": 50,
         "crf": 6,
-        "ssim": 0.9601,
+        "ssim": 0.9599,
         "ok": true
       }
     },
     "laptop": {
       "avif": {
-        "file": "trip-whole-laptop-v2.avif",
+        "file": "trip-whole-laptop-v3.avif",
         "kb": 79,
         "crf": 32,
         "ssim": 0.9778,
         "ok": true
       },
       "webp": {
-        "file": "trip-whole-laptop-v2.webp",
+        "file": "trip-whole-laptop-v3.webp",
         "kb": 134,
         "crf": 74,
-        "ssim": 0.9791,
+        "ssim": 0.9784,
         "ok": true
       },
       "jpg": {
-        "file": "trip-whole-laptop-v2.jpg",
+        "file": "trip-whole-laptop-v3.jpg",
         "kb": 186,
         "crf": 8,
-        "ssim": 0.9651,
+        "ssim": 0.965,
         "ok": true
       }
     }
